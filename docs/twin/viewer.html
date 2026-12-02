@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encore Moment twin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game's control room, calm and exact; every number on screen comes from the run.
+   IDEA: the living room at night seen from the TV's camera, with the data's journey as a conveyor beside it.
+   PICTURE: the canvas stage (room, pipeline, rules, timeline) is the page.
+   COLOUR and TYPE: warm night ground, blue for V1's cloud, green for V2's device, yellow for data; Inter.
+   LAYOUT: stage on top at 16:9, controls and the many-session table under it. */
+:root{color-scheme:dark;--bg:#16151b;--panel:#201f27;--line:#34323f;--ink:#f2efe8;--dim:#a29eb0;--v1:#5b8cff;--v2:#2fbf86;--data:#f2b632}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.stage{max-width:1600px;margin:0 auto;padding:12px}
+canvas{display:block;width:100%;height:auto;border-radius:10px;background:#16151b}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--data);background:#2d2a1f}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+input[type=range]{flex:1 1 240px;accent-color:var(--data);min-height:44px}
+.note{color:var(--dim);font-size:14px;margin:4px 0 0}
+h2{font-size:22px;margin:28px 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--dim);font-weight:600}
+body.render .chrome{display:none}body.render .stage{padding:0;max-width:none}body.render canvas{border-radius:0}
+</style>
+</head>
+<body>
+<div class="stage">
+<canvas id="c" width="1920" height="1080" aria-label="Simulation of a viewing session: the room, the data pipeline, the server's rules and a timeline"></canvas>
+<div class="chrome">
+<div class="bar" id="presets" role="group" aria-label="System"></div>
+<div class="bar">
+<button id="play" aria-pressed="false">Play</button>
+<select id="speed" aria-label="Speed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option></select>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Time">
+</div>
+<p class="note" id="note"></p>
+<p class="note">Synthetic simulation. The audience and the models' scores are generated (scores calibrated to the measured models); every decision comes from the production ServerSession code. Network and CPU numbers marked measured come from the README, the rest are stated assumptions.</p>
+<h2>Many sessions per system</h2>
+<p class="note" id="statsnote"></p>
+<div class="scroll"><table id="stats"></table></div>
+</div>
+</div>
+<script>
+{
+const D = /*__TWIN_DATA__*/null;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 1920, H = 1080, FONT = 'Inter,system-ui,sans-serif';
+const C = {bg:'#16151b', panel:'#201f27', line:'#34323f', ink:'#f2efe8', dim:'#a29eb0', faint:'#5f5b6b',
+  v1:'#5b8cff', v2:'#2fbf86', data:'#f2b632', ok:'#34c77b', warn:'#ff9a3c', bad:'#ff5a5f', gray:'#77737f'};
+const KC = {laughter:'#ffcf3d', scream:'#ff5a5f', gasp:'#b48cff', cheering:'#ff9a3c', applause:'#3ed6c4'};
+const KL = {laughter:'Laughter', scream:'Scream', gasp:'Gasp', cheering:'Cheering', applause:'Applause'};
+const STIM = {laughter:'Punchline', scream:'Jump scare', gasp:'Plot twist', cheering:'Goal!', applause:'Curtain call'};
+const SAY = {laughter:'HA HA', scream:'AAAH!', gasp:'OH!', cheering:'WOOO!', applause:'CLAP CLAP'};
+const FACE = {laughter:'laugh', cheering:'laugh', applause:'laugh', scream:'startled', gasp:'startled'};
+const KINDS = Object.keys(KC);
+const DIST = {speech:'talking…', cough:'cough', clatter:'clatter!'};
+const SKIN = ['#e9b99a', '#c98e6b', '#8d5a3f', '#f0c8a8'], HAIR = ['#3a2a22', '#14110f', '#7a4b2a', '#b98a4a'];
+
+let P = null, T = 0, scene = 'sim', label = '';
+const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const sec = ms => (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s';
+function rr(x, y, w, h, r, fill, stroke) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
+function tx(s, x, y, size = 18, color = C.ink, align = 'left', weight = 400) { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+function meter(x, y, w, h, frac, color, marks = []) {
+  rr(x, y, w, h, h / 2, '#2c2a35');
+  const f = Math.max(0, Math.min(1, frac));
+  if (f > 0) rr(x, y, Math.max(h, w * f), h, h / 2, color);
+  for (const [m, dash] of marks) { g.strokeStyle = C.ink; g.lineWidth = 2; g.setLineDash(dash ? [4, 3] : []); g.beginPath(); g.moveTo(x + w * m, y - 4); g.lineTo(x + w * m, y + h + 4); g.stroke(); g.setLineDash([]); }
+}
+function lastIndex(arr, t, key) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][key] <= t) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
+
+function prep(p) {
+  p.chunks.forEach(c => { c.cap = c.captured; });
+  p.moments.forEach(m => { m.ev = p.events.find(e => e.id === m.event); });
+  const momentEvents = new Set(p.moments.map(m => m.event).filter(Boolean));
+  p.falseIds = new Set(p.false_events.map(f => f.id));
+  p.events.forEach(e => { e.isFalse = p.falseIds.has(e.id); e.isDup = !e.isFalse && !momentEvents.has(e.id); });
+  p.color = p.profile === 'v1' ? C.v1 : C.v2;
+  p.process = Math.max(p.system.sound_ms, p.system.face_ms);
+  return p;
+}
+
+// What the server had processed by T: the newest chunk whose scores are back on the PC.
+function serverView() {
+  let best = null;
+  for (const c of P.chunks) { if (c.dropped || c.back === undefined) continue; if (c.back <= T) best = c; else if (c.cap > T) break; }
+  return best;
+}
+
+function header() {
+  rr(0, 0, W, 64, 0, '#1c1b22');
+  tx('Encore Moment', 28, 32, 26, C.ink, 'left', 800);
+  tx('living-room digital twin', 246, 33, 20, C.dim);
+  rr(540, 14, 26 + P.title.length * 10.4, 36, 18, P.color + '33', P.color);
+  tx(P.title, 555, 32, 18, C.ink, 'left', 600);
+  tx(fmt(T) + ' / ' + fmt(P.duration_ms), W - 330, 32, 24, C.ink, 'right', 600);
+  if (label) tx(label, W - 300, 32, 18, C.data, 'left', 600);
+  rr(W - 200, 16, 176, 32, 16, '#2c2a35');
+  tx('Synthetic simulation', W - 112, 32, 15, C.dim, 'center', 600);
+}
+
+function room() {
+  const x0 = 24, y0 = 84, w = 736, h = 430;
+  rr(x0, y0, w, h, 14, '#1f1d26', C.line);
+  g.save(); g.beginPath(); g.roundRect(x0, y0, w, h, 14); g.clip();
+  const wall = g.createLinearGradient(0, y0, 0, y0 + h); wall.addColorStop(0, '#2a2433'); wall.addColorStop(1, '#1a1820'); g.fillStyle = wall; g.fillRect(x0, y0, w, h);
+  // lamp glow and window
+  const lamp = g.createRadialGradient(x0 + 640, y0 + 110, 10, x0 + 640, y0 + 110, 220); lamp.addColorStop(0, '#ffd99a44'); lamp.addColorStop(1, '#ffd99a00'); g.fillStyle = lamp; g.fillRect(x0, y0, w, h);
+  rr(x0 + 60, y0 + 40, 150, 110, 6, '#1b2236', '#3a3550'); g.fillStyle = '#e8e6f2'; g.beginPath(); g.arc(x0 + 170, y0 + 70, 10, 0, 7); g.fill();
+  rr(x0 + 630, y0 + 120, 20, 150, 4, '#3a3442'); rr(x0 + 600, y0 + 90, 80, 40, 18, '#ffd99a');
+  // sofa
+  rr(x0 + 70, y0 + 190, 600, 130, 30, '#4a3b5c'); rr(x0 + 50, y0 + 235, 640, 110, 30, '#5a4870');
+  // TV-light from the screen on the audience
+  const stim = P.stimuli.find(s => s.t <= T && T < s.t + 3000);
+  const glow = g.createLinearGradient(0, y0 + h, 0, y0 + 200); glow.addColorStop(0, (stim ? KC[stim.kind] : '#8fb4ff') + '40'); glow.addColorStop(1, '#00000000'); g.fillStyle = glow; g.fillRect(x0, y0 + 200, w, h - 200);
+  // viewers
+  const ci = Math.min(P.chunks.length - 1, Math.floor(T / 500));
+  const faces = P.chunks[ci].faces;
+  const used = faces.map((f, i) => ({f, i, d: P.viewers[i].d})).filter(o => o.f[2]).sort((a, b) => a.d - b.d)[0];
+  P.viewers.forEach((v, i) => {
+    const near = (3.5 - v.d) / 2;  // 0 far .. 1 near
+    const cx = x0 + 160 + i * (420 / Math.max(1, P.viewers.length - 1)), cy = y0 + 215 + near * 40, r = 28 + near * 12;
+    const now = P.reactions.filter(r => r.v === i && r.on <= T && T < r.on + r.dur);
+    const kind = now.length ? now[now.length - 1].kind : null, vis = faces[i][2];
+    // sound rings
+    if (kind) { const k = now[now.length - 1]; for (let n = 0; n < 3; n++) { const ph = ((T / 700) + n / 3) % 1; g.strokeStyle = KC[kind] + Math.floor((1 - ph) * 200).toString(16).padStart(2, '0'); g.lineWidth = 3; g.beginPath(); g.arc(cx, cy - r * .2, r * (1.2 + ph * (1 + k.int * 2)), 0, 7); g.stroke(); } }
+    // body and arms
+    rr(cx - r * 1.1, cy + r * .7, r * 2.2, r * 1.6, r * .6, ['#6b8cff', '#ff8f6b', '#3ec7a0', '#c48bff'][i % 4]);
+    if (kind === 'cheering') { g.strokeStyle = SKIN[i % 4]; g.lineWidth = 8; g.beginPath(); g.moveTo(cx - r, cy + r); g.lineTo(cx - r * 1.5, cy - r * .9); g.moveTo(cx + r, cy + r); g.lineTo(cx + r * 1.5, cy - r * .9); g.stroke(); }
+    if (kind === 'applause') { const s = Math.abs(Math.sin(T / 90)) * r * .35; g.fillStyle = SKIN[i % 4]; g.beginPath(); g.arc(cx - 8 - s, cy + r * 1.2, 9, 0, 7); g.arc(cx + 8 + s, cy + r * 1.2, 9, 0, 7); g.fill(); }
+    // head
+    g.fillStyle = SKIN[i % 4]; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.fillStyle = HAIR[i % 4];
+    if (!vis) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); tx('facing away', cx, cy + r * 2.45, 14, C.dim, 'center'); }
+    else {
+      g.beginPath(); g.arc(cx, cy - r * .15, r * 1.02, Math.PI * 1.05, Math.PI * 1.95); g.lineTo(cx + r * .9, cy - r * .3); g.fill();
+      g.fillStyle = '#1a1416';
+      const eyeY = cy - r * .05, brow = kind === 'gasp' || kind === 'scream' ? r * .45 : r * .32;
+      g.beginPath(); g.arc(cx - r * .35, eyeY, r * .09, 0, 7); g.arc(cx + r * .35, eyeY, r * .09, 0, 7); g.fill();
+      g.strokeStyle = '#1a1416'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - r * .5, cy - brow); g.lineTo(cx - r * .2, cy - brow - 3); g.moveTo(cx + r * .2, cy - brow - 3); g.lineTo(cx + r * .5, cy - brow); g.stroke();
+      g.fillStyle = '#5a1f2a';
+      if (kind === 'laughter' || kind === 'cheering' || kind === 'applause') { g.beginPath(); g.arc(cx, cy + r * .3, r * .38, 0, Math.PI); g.fill(); }
+      else if (kind === 'scream') { g.beginPath(); g.ellipse(cx, cy + r * .45, r * .2, r * .3, 0, 0, 7); g.fill(); }
+      else if (kind === 'gasp') { g.beginPath(); g.arc(cx, cy + r * .45, r * .12, 0, 7); g.fill(); }
+      else { g.strokeStyle = '#5a1f2a'; g.beginPath(); g.moveTo(cx - r * .25, cy + r * .45); g.lineTo(cx + r * .25, cy + r * .45); g.stroke(); }
+    }
+    if (kind) { const bw = SAY[kind].length * 13 + 26; rr(cx - bw / 2, cy - r - 58, bw, 38, 12, KC[kind]); tx(SAY[kind], cx, cy - r - 39, 18, '#1a1416', 'center', 800); }
+    // face scores the camera reads
+    const fy = cy + r * 2.45;
+    if (vis) {
+      tx('smile', cx - 64, fy, 13, C.dim, 'left'); meter(cx - 20, fy - 5, 84, 10, faces[i][0], KC.laughter, [[P.face_levels.laugh, false]]);
+      tx('startle', cx - 64, fy + 20, 13, C.dim, 'left'); meter(cx - 20, fy + 15, 84, 10, faces[i][1], KC.gasp, [[P.face_levels.startled, false]]);
+    }
+    tx('viewer ' + (i + 1) + ' · ' + v.d.toFixed(1) + ' m', cx, fy + 40, 13, '#d8d4e4', 'center', 600);
+    if (used && used.i === i) { g.setLineDash([6, 4]); g.strokeStyle = C.data; g.lineWidth = 2; g.strokeRect(cx - r - 10, cy - r - 10, 2 * r + 20, 2 * r + 20); g.setLineDash([]); tx('largest face → server', cx, cy - r - 72 - (kind ? 30 : 0), 14, C.data, 'center', 600); }
+  });
+  // other sounds
+  P.distractors.filter(d => d.on <= T && T < d.on + d.dur).forEach((d, n) => {
+    const x = x0 + (n % 2 ? 640 : 100), y = y0 + 175;
+    rr(x - 60, y - 18, 120, 36, 18, '#3a3844'); tx(DIST[d.kind], x, y, 16, C.ink, 'center', 600);
+  });
+  // TV strip with camera and microphone
+  rr(x0 + 150, y0 + h - 44, 440, 70, 10, '#0d0d12', '#3d3a48');
+  if (stim) { tx(STIM[stim.kind], x0 + 370, y0 + h - 20, 26, KC[stim.kind], 'center', 800); }
+  else { tx('on TV: the movie', x0 + 370, y0 + h - 20, 18, C.faint, 'center'); }
+  rr(x0 + 600, y0 + h - 40, 50, 22, 6, '#0d0d12', C.data); g.fillStyle = C.data; g.beginPath(); g.arc(x0 + 625, y0 + h - 29, 6, 0, 7); g.fill();
+  tx('camera + mic', x0 + 600, y0 + h - 56, 13, C.data, 'left', 600);
+  g.restore();
+  tx('The room, seen from the TV', x0 + 18, y0 + 22, 16, C.dim, 'left', 600);
+}
+
+function pipeline() {
+  const x0 = 784, y0 = 84, w = 1112, h = 430, net = P.system.network;
+  rr(x0, y0, w, h, 14, C.panel, C.line);
+  tx('How one reaction travels · every 0.5 s', x0 + 18, y0 + 22, 16, C.dim, 'left', 600);
+  const [cp, cc] = caption(); tx(cp, x0 + w - 18, y0 + 22, 15, cc, 'right', 600);
+  const box = (x, y, ww, hh, title, sub, col, on) => { rr(x, y, ww, hh, 10, on ? col + '30' : '#26242f', col); tx(title, x + 12, y + 20, 15, C.ink, 'left', 800); if (sub) tx(sub, x + 12, y + 40, 13, C.dim); };
+  const group = (x, y, ww, hh, title, col) => { rr(x, y, ww, hh, 14, '#1b1a21', col); tx(title, x + 14, y + 18, 14, col, 'left', 800); };
+  const ci = Math.min(P.chunks.length - 1, Math.floor(T / 500)), cur = P.chunks[ci];
+  // which stages hold work right now
+  let backlog = 0, onWire = [], queued = 0, scoring = false, returning = [];
+  for (const c of P.chunks) {
+    if (c.cap > T) break;
+    if (c.dropped) continue;
+    const sent = c.sent ?? c.cap;
+    if (T < sent) backlog++;
+    else if (T < c.arrived) onWire.push((T - sent) / Math.max(1, c.arrived - sent));
+    else if (T < c.started) queued++;
+    else if (T < c.done) scoring = true;
+    else if (T < c.back) returning.push((T - c.done) / Math.max(1, c.back - c.done));
+  }
+  // PC
+  group(x0 + 16, y0 + 40, 330, 284, 'Viewer\'s PC · Qt app', C.data);
+  box(x0 + 30, y0 + 70, 302, 52, 'Camera + mic', '720p · room mic · echo cancelled', C.data, true);
+  box(x0 + 30, y0 + 130, 146, 64, 'Ring buffer', 'VP8 640×360 · 35 s', C.data, false);
+  box(x0 + 186, y0 + 130, 146, 64, 'Analysis copy', '320×180 · 16 kHz', C.data, true);
+  const raw = 4537091, small = P.system.network ? 96984 : 4537091;
+  box(x0 + 30, y0 + 202, 302, 64, net ? 'Compress · WebP Q87 + Opus' : 'No compression needed', '', C.data, net);
+  meter(x0 + 44, y0 + 246, 110, 10, 1, '#8a8696'); meter(x0 + 44, y0 + 246, 110, 10, small / raw, C.data);
+  tx(net ? '4.54 MB → 97 KB (−98%)' : 'raw frames stay here', x0 + 164, y0 + 251, 13, C.ink, 'left', 600);
+  const saved = P.events.filter(e => !e.isFalse && !e.isDup && e.open_received <= T && (e.final_ms ?? 1e12) + 10000 <= T).length;
+  const savedF = P.events.filter(e => (e.isFalse || e.isDup) && e.open_received <= T && (e.final_ms ?? 1e12) + 10000 <= T).length;
+  box(x0 + 30, y0 + 272, 302, 44, 'Clip writer', '', C.data, saved > 0); tx(`${saved} saved${savedF ? ` · ${savedF} unwanted` : ''}`, x0 + 318, y0 + 292, 14, saved ? C.ok : C.dim, 'right', 800);
+  // the wire
+  const p0 = x0 + 346, p1 = x0 + 466, wy = y0 + 234;
+  rr(p0, wy - 12, p1 - p0, 24, 12, net ? '#2c2a35' : '#22302b', net ? C.v1 : C.v2);
+  tx(net ? 'SSM tunnel' : 'loopback', (p0 + p1) / 2, wy - 26, 13, net ? C.v1 : C.v2, 'center', 800);
+  tx(net ? (P.system.uplink_kbps >= 1000 ? P.system.uplink_kbps / 1000 + ' Mbps' : P.system.uplink_kbps + ' kbps') + ' up' : '0 B leave', (p0 + p1) / 2, wy + 26, 13, C.ink, 'center');
+  onWire.forEach(f => rr(p0 + f * (p1 - p0) - 6, wy - 6, 12, 12, 3, C.data));
+  for (let n = 0; n < Math.min(backlog, 40); n++) rr(p0 + 8 + (n % 8) * 13, wy + 44 + Math.floor(n / 8) * 13, 10, 10, 2, C.bad);
+  if (backlog) tx(`${backlog} waiting`, (p0 + p1) / 2, wy + 118, 13, C.bad, 'center', 800);
+  // the server side
+  const gx = x0 + 466, gw = w - 482;
+  if (net) {
+    group(gx, y0 + 40, gw, 284, 'AWS Seoul · EC2 g4dn.xlarge (T4 GPU) · K3s', C.v1);
+    box(gx + 14, y0 + 70, 200, 76, 'encore-server pod', 'WebSocket session · cursors', C.v1, scoring || queued > 0);
+    box(gx + 230, y0 + 70, 170, 76, 'Redis Streams', `${queued} job${queued === 1 ? '' : 's'} waiting`, C.v1, queued > 0);
+    box(gx + 416, y0 + 70, 200, 120, 'encore-inference pod', '', C.v1, scoring);
+    tx('AST + LoRA · sound', gx + 428, y0 + 132, 13, C.ink); tx('YuNet + ConvNeXt · face', gx + 428, y0 + 152, 13, C.ink); tx(`${P.system.sound_ms} ms ‖ ${P.system.face_ms} ms`, gx + 428, y0 + 174, 13, P.process > 500 ? C.bad : C.dim);
+    box(gx + 14, y0 + 160, 386, 70, 'EM-11 rules (in encore-server)', 'sound alone, or sound + face over 5 s', C.v1, false);
+    box(gx + 14, y0 + 240, 386, 74, 'SQLite outbox → Amazon RDS', 'one row per FINAL · no audience media', C.v1, false);
+    box(gx + 416, y0 + 204, 200, 110, 'Secrets Manager · S3', 'passwords · release bundle', '#4b5a80', false);
+  } else {
+    group(gx, y0 + 40, gw, 284, P.key === 'v1-on-tv' ? 'On the TV · V1\'s models on its CPU' : (P.key === 'v2-tv' ? 'On the TV · Arm CPU shared with webOS' : 'On the laptop · CPU'), P.color);
+    box(gx + 14, y0 + 70, 200, 76, 'Local session server', '127.0.0.1 · same contract', P.color, scoring || queued > 0);
+    box(gx + 230, y0 + 70, 170, 76, 'Work queue', `${queued} chunk${queued === 1 ? '' : 's'} waiting`, P.color, queued > 0);
+    box(gx + 416, y0 + 70, 200, 120, P.profile === 'v1' ? 'AST + ConvNeXt' : 'YAMNet + MediaPipe', '', P.color, scoring);
+    tx(P.profile === 'v1' ? '≈87 M params · 110 MB' : '3.7 M params · 1,858 weights', gx + 428, y0 + 132, 13, C.ink); tx(`${P.system.sound_ms.toFixed(0)} ms ‖ ${P.system.face_ms.toFixed(0)} ms`, gx + 428, y0 + 152, 13, P.process > 500 ? C.bad : C.dim);
+    box(gx + 14, y0 + 160, 386, 70, 'EM-11 rules', 'the same rules as the server', P.color, false);
+    box(gx + 14, y0 + 240, 602, 74, 'Nothing stored outside the home', 'events in the PC\'s SQLite log only', P.color, false);
+  }
+  // events back to the PC
+  for (const e of P.events) for (const u of e.updates) {
+    const a = u.received - 1000; if (T < a || T > u.received + 700) continue;
+    const f = Math.min(1, (T - a) / 1000), x = gx + 214 - f * (gx + 214 - x0 - 200), y = y0 + 346;
+    const col = e.isFalse || e.isDup ? C.gray : KC[e.kind], lab = u.phase + ' · ' + KL[e.kind];
+    rr(x - lab.length * 4.6 - 10, y - 14, lab.length * 9.2 + 20, 28, 14, col); tx(lab, x, y, 14, '#1a1416', 'center', 800);
+  }
+  g.strokeStyle = '#ffffff26'; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(gx + 214, y0 + 324); g.lineTo(gx + 214, y0 + 346); g.lineTo(x0 + 200, y0 + 346); g.lineTo(x0 + 200, y0 + 324); g.stroke(); g.setLineDash([]);
+  tx('back to the PC: event JSON only (id, reaction, times), never media', (x0 + 200 + gx + 214) / 2, y0 + 366, 13, C.faint, 'center');
+  // gauges
+  const gy = y0 + h - 30;
+  const gauge = (x, title, frac, value, bad) => { tx(title, x, gy - 8, 13, C.dim, 'left', 600); meter(x, gy + 4, 120, 10, frac, bad ? C.bad : P.color); tx(value, x + 128, gy + 9, 13, bad ? C.bad : C.ink, 'left', 800); };
+  const need = P.system.chunk_bytes * 16 / 1000;
+  gauge(x0 + 18, 'Uplink use', net ? need / P.system.uplink_kbps : 0, net ? (100 * need / P.system.uplink_kbps).toFixed(0) + '%' : '0', net && need > P.system.uplink_kbps);
+  gauge(x0 + 236, 'Sender buffer', (cur.backlog_bytes || 0) / P.system.sender_buffer_bytes, ((cur.backlog_bytes || 0) / 1024).toFixed(0) + ' KB', cur.dropped === 'sender buffer full');
+  gauge(x0 + 454, 'Queue', (cur.queue || 0) / P.system.queue_limit, String(cur.queue || 0), (cur.queue || 0) > 10);
+  gauge(x0 + 672, 'Model time / 0.5 s', P.process / 500, (100 * P.process / 500).toFixed(0) + '%', P.process > 500);
+  let lag = 0; for (const c of P.chunks) { if (c.cap > T) break; if (!c.dropped && c.back > T) { lag = T - c.cap; break; } if (!c.dropped && c.back <= T) lag = c.back - c.cap; }
+  gauge(x0 + 890, 'Sensors → result', lag / 20000, sec(lag), lag > 20000);
+}
+
+function rules() {
+  const x0 = 24, y0 = 530, w = 1872, h = 150;
+  rr(x0, y0, w, h, 14, C.panel, C.line);
+  const sv = serverView();
+  const tcap = sv ? sv.cap : 0;
+  tx('Server rules · scores the server has seen' + (sv ? ' (sensors at ' + fmt(tcap) + ')' : ''), x0 + 18, y0 + 22, 16, C.dim, 'left', 600);
+  const hi = lastIndex(P.hops, tcap - 500, 't'), hop = hi >= 0 ? P.hops[hi] : null;
+  const ev = sv && sv.evidence ? sv.evidence : {};
+  KINDS.forEach((k, n) => {
+    const x = x0 + 24 + n * 368, y = y0 + 50;
+    const [strong, assisted] = P.levels[k];
+    const s = hop ? hop.scores[k] : 0;
+    tx(KL[k], x, y, 16, KC[k], 'left', 800);
+    const open = P.events.some(e => e.kind === k && e.triggers[0] <= tcap && (e.final_ms == null || e.final_ms >= tcap - 3000) && e.open_received <= T);
+    if (open) { rr(x + 246, y - 11, 64, 22, 11, KC[k]); tx('OPEN', x + 278, y, 12, '#1a1416', 'center', 800); }
+    tx('sound', x, y + 26, 13, C.dim); meter(x + 70, y + 20, 240, 12, s, s >= strong ? KC[k] : '#8a8696', [[strong, false], [assisted, true]]);
+    const f = hop && hop.faces ? hop.faces[FACE[k]] : null;
+    tx('face', x, y + 50, 13, C.dim); meter(x + 70, y + 44, 240, 12, f ?? 0, f != null && f >= P.face_levels[FACE[k]] ? KC[k] : '#8a8696', [[P.face_levels[FACE[k]], false]]);
+    const need = (k === 'scream' || k === 'gasp') ? .48 : 1.44, e = ev[k] || 0;
+    tx('together', x, y + 74, 13, C.dim); meter(x + 70, y + 68, 240, 12, e / need, e >= need ? KC[k] : '#8a8696', [[1, false]]);
+  });
+  tx('solid line: level that opens a clip · dashed: sound level that needs a face · together: sound + face evidence over 5 s', x0 + w - 18, y0 + 22, 13, C.faint, 'right');
+}
+
+function timeline() {
+  const x0 = 24, y0 = 696, w = 1872, h = 288, lx = x0 + 150, lw = w - 170, span = 60000, t0 = T - 45000;
+  rr(x0, y0, w, h, 14, C.panel, C.line);
+  const X = t => lx + (t - t0) / span * lw;
+  g.save(); g.beginPath(); g.rect(lx, y0 + 8, lw, h - 16); g.clip();
+  g.fillStyle = '#ffffff08'; g.fillRect(X(T - 35000), y0 + 8, X(T) - X(T - 35000), h - 16);
+  g.fillStyle = '#00000055'; g.fillRect(X(T), y0 + 8, lw, h - 16);
+  for (let s = Math.max(0, Math.ceil(t0 / 10000) * 10000); s < t0 + span; s += 10000) { g.strokeStyle = '#ffffff10'; g.beginPath(); g.moveTo(X(s), y0 + 8); g.lineTo(X(s), y0 + h - 8); g.stroke(); tx(fmt(s), X(s) + 4, y0 + h - 18, 12, C.faint); }
+  const L = {content: y0 + 30, v: y0 + 58, other: y0 + 58 + P.viewers.length * 22, score: y0 + 172, events: y0 + 222, clips: y0 + 254};
+  P.stimuli.forEach(s => { if (s.t > T) return; g.strokeStyle = KC[s.kind]; g.lineWidth = 2; g.beginPath(); g.moveTo(X(s.t), L.content - 12); g.lineTo(X(s.t), L.clips + 22); g.stroke(); tx(STIM[s.kind], X(s.t) + 6, L.content, 14, KC[s.kind], 'left', 600); });
+  P.reactions.forEach(r => { if (r.on > T) return; const y = L.v + r.v * 22; rr(X(r.on), y - 8, Math.max(4, X(Math.min(T, r.on + r.dur)) - X(r.on)), 16, 5, KC[r.kind] + (r.vis ? '' : '77')); });
+  P.distractors.forEach(d => { if (d.on > T) return; rr(X(d.on), L.other - 9, Math.max(4, X(Math.min(T, d.on + d.dur)) - X(d.on)), 18, 5, '#6a6676'); tx(DIST[d.kind], X(d.on) + 4, L.other, 12, C.ink); });
+  // sound score line (max over reactions) as the server saw it
+  const sv = serverView(), until = sv ? sv.cap : 0, base = L.score + 26, top = L.score - 26;
+  g.strokeStyle = '#ffffff20'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(lx, top + (1 - P.levels.laughter[0]) * 52); g.lineTo(lx + lw, top + (1 - P.levels.laughter[0]) * 52); g.stroke(); g.setLineDash([]);
+  let prev = null;
+  for (const hp of P.hops) { if (hp.t < t0 - 1000) continue; if (hp.t > until) break; let mk = 'laughter', mv = 0; for (const k of KINDS) if (hp.scores[k] > mv) { mv = hp.scores[k]; mk = k; } const pt = [X(hp.t), base - mv * 52]; if (prev) { g.strokeStyle = mv > .3 ? KC[mk] : '#8a8696'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...prev); g.lineTo(...pt); g.stroke(); } prev = pt; }
+  // events: trigger (capture time) → arrival on the PC
+  P.events.forEach(e => {
+    if (e.open_received > T) { if (e.triggers[0] <= until + 2000 && e.triggers[0] <= T) { g.strokeStyle = C.data + '88'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(e.triggers[0]), L.events); g.lineTo(X(T), L.events); g.stroke(); g.setLineDash([]); } return; }
+    const col = e.isFalse ? C.gray : KC[e.kind];
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(X(e.triggers[0]), L.events); g.lineTo(X(e.open_received), L.events); g.stroke();
+    g.fillStyle = col; g.beginPath(); const x = X(e.triggers[0]); g.moveTo(x, L.events - 9); g.lineTo(x + 9, L.events); g.lineTo(x, L.events + 9); g.lineTo(x - 9, L.events); g.fill();
+    tx('OPEN +' + sec(e.open_received - e.triggers[0]), X(e.open_received) + 6, L.events - 14, 12, C.ink);
+    const [cs, ce] = e.windows[0], m = P.moments.find(m => m.event === e.id);
+    const colr = e.isFalse || e.isDup ? C.gray : (m && m.cause_shown ? C.ok : C.warn);
+    rr(X(cs), L.clips - 13, X(Math.min(ce, Math.max(T, e.open_received))) - X(cs), 26, 6, colr + '55', colr);
+    if (e.pre_lost_ms > 0) { g.fillStyle = '#00000088'; g.fillRect(X(cs), L.clips - 13, X(cs + Math.min(e.pre_lost_ms, ce - cs)) - X(cs), 26); }
+    tx(e.isFalse ? 'false clip' : e.isDup ? 'extra clip' : (m && m.cause_shown ? 'clip shows the cause' : (e.pre_lost_ms > 0 ? 'start already overwritten' : 'clip misses the cause')), X(cs) + 6, L.clips, 13, C.ink, 'left', 600);
+  });
+  P.moments.forEach(m => { if (!m.found && T > m.end_ms + 3000) { g.strokeStyle = C.bad; g.lineWidth = 3; g.strokeRect(X(m.onset_ms), L.clips - 13, X(m.end_ms) - X(m.onset_ms), 26); tx('missed', X(m.onset_ms) + 4, L.clips + 26, 13, C.bad, 'left', 800); } });
+  g.restore();
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(X(T), y0 + 8); g.lineTo(X(T), y0 + h - 8); g.stroke(); tx('now', X(T) + 6, y0 + 18, 13, C.ink, 'left', 800);
+  tx('the PC still holds the last 35 s', X(T - 35000) + 6, y0 + 18, 12, C.dim);
+  const lab = (s, y) => tx(s, x0 + 18, y, 14, C.dim, 'left', 600);
+  lab('Content', L.content); P.viewers.forEach((v, i) => lab('Viewer ' + (i + 1), L.v + i * 22)); lab('Other sounds', L.other); lab('Sound score', L.score); lab('Events', L.events); lab('Clips', L.clips);
+}
+
+function kpis() {
+  const y = 996, tiles = [];
+  const known = P.moments.filter(m => m.onset_ms <= T);
+  const caught = known.filter(m => m.found && m.ev && m.ev.open_received <= T);
+  const shown = caught.filter(m => m.cause_shown).length;
+  const falses = P.events.filter(e => e.isFalse && e.open_received <= T).length;
+  const delays = caught.map(m => m.ev.open_received - m.ev.triggers[0]).sort((a, b) => a - b);
+  const med = delays.length ? delays[Math.floor(delays.length / 2)] : null;
+  const dropped = P.chunks.filter(c => c.cap <= T && c.dropped).length, sent = P.chunks.filter(c => c.cap <= T && !c.dropped).length;
+  const up = P.system.network ? sent * P.system.chunk_bytes : 0;
+  tiles.push(['Moments caught', caught.length + ' / ' + known.length, C.ink]);
+  tiles.push(['Clip shows the cause', shown + ' / ' + caught.length, shown < caught.length ? C.warn : C.ok]);
+  tiles.push(['False clips', String(falses), falses ? C.gray : C.ink]);
+  tiles.push(['Typical delay to OPEN', med == null ? '—' : sec(med), med > 5000 ? C.bad : C.ink]);
+  tiles.push(['Chunks dropped', String(dropped), dropped ? C.bad : C.ink]);
+  tiles.push(['Uploaded so far', up > 1e6 ? (up / 1e6).toFixed(1) + ' MB' : (up / 1e3).toFixed(0) + ' KB', P.system.network ? C.ink : C.v2]);
+  tiles.forEach(([a, b, col], i) => { const x = 24 + i * 314; rr(x, y, 300, 68, 12, C.panel, C.line); tx(a, x + 16, y + 20, 14, C.dim, 'left', 600); tx(b, x + 16, y + 46, 24, col, 'left', 800); });
+}
+
+
+function caption() {
+  let best = null;
+  for (const e of P.events) for (const u of e.updates) if (u.received <= T && T - u.received < 4500 && (!best || u.received > best.u.received)) best = {e, u};
+  let lag = 0; for (const c of P.chunks) { if (c.cap > T) break; if (!c.dropped && c.back > T) { lag = T - c.cap; break; } }
+  const need = P.system.chunk_bytes * 16 / 1000;
+  if (lag > 5000 && P.system.network && need > P.system.uplink_kbps) return [`Uplink too slow: the stream needs ${need.toFixed(0)} kbps, the line carries ${P.system.uplink_kbps}. Results now arrive ${sec(lag)} late.`, C.bad];
+  if (lag > 5000) return [`Models need ${(P.process).toFixed(0)} ms per 0.5 s chunk: work piles up, results arrive ${sec(lag)} late.`, C.bad];
+  if (best) { const {e, u} = best, d = u.received - e.triggers[0];
+    if (e.isFalse) return [`${KL[e.kind]} ${u.phase} with no reaction on screen: a false clip.`, C.gray];
+    if (u.phase === 'OPEN') return [`${KL[e.kind]} sensed at ${fmt(e.triggers[0])}; OPEN reached the PC ${sec(d)} later. The clip starts 15 s before.` + (e.pre_lost_ms > 0 ? ' Those seconds are already overwritten.' : ''), e.pre_lost_ms > 0 ? C.warn : C.ok];
+    if (u.phase === 'FINAL') return [`${KL[e.kind]} over: FINAL. The PC writes the clip once 10 s of footage after it exist.`, C.ink]; }
+  return ['Listening: no score has reached a level yet.', C.dim];
+}
+
+function drawSim() { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); header(); room(); pipeline(); rules(); timeline(); kpis(); }
+
+function drawTitle() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W / 2, H * .55, 50, W / 2, H * .55, 900); glow.addColorStop(0, '#ffd99a22'); glow.addColorStop(1, '#00000000'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  tx('Encore Moment', W / 2, 330, 88, C.ink, 'center', 800);
+  tx('Living-room digital twin', W / 2, 420, 44, C.data, 'center', 600);
+  tx('A synthetic audience reacts to a movie. The production server code decides what to clip.', W / 2, 520, 26, C.ink, 'center');
+  tx('Model scores calibrated to measured accuracy · network and CPU limits from measured or stated values', W / 2, 565, 22, C.dim, 'center');
+  D.presets.forEach((p, i) => { const x = 210 + i * 310; rr(x, 680, 290, 90, 14, C.panel, p.profile === 'v1' ? C.v1 : C.v2); tx(p.title.split(' · ')[0], x + 145, 708, 20, p.profile === 'v1' ? C.v1 : C.v2, 'center', 800); tx(p.title.split(' · ').slice(1).join(' · ') || p.title, x + 145, 742, 15, C.ink, 'center'); });
+}
+
+function drawSummary() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  tx('Over many sessions', 80, 90, 52, C.ink, 'left', 800);
+  const S = D.stats;
+  if (!S) { tx('Run twin_run.py stats to add this table.', 80, 200, 26, C.dim); return; }
+  tx(`${S.sessions} synthetic sessions of ${S.config.minutes} min per system · 95% intervals`, 80, 150, 24, C.dim);
+  const cols = [['System', 80, 'left'], ['Moments caught', 820, 'right'], ['Clip shows the cause', 1150, 'right'], ['False clips per hour', 1480, 'right'], ['Typical delay', 1800, 'right']];
+  cols.forEach(([h, x, a]) => tx(h, x, 230, 20, C.dim, a, 600));
+  Object.values(S.presets).forEach((p, i) => {
+    const y = 300 + i * 92, s = p.with_face, col = p.system.profile === 'v1' ? C.v1 : C.v2;
+    rr(60, y - 38, 1780, 80, 12, C.panel); tx(p.title, 80, y, 24, col, 'left', 800);
+    tx(`${(100 * s.recall).toFixed(0)}%  [${(100 * s.recall_ci_wilson[0]).toFixed(0)}–${(100 * s.recall_ci_wilson[1]).toFixed(0)}]`, 820, y, 26, C.ink, 'right', 600);
+    tx(`${(100 * s.cause_shown_rate).toFixed(0)}%  [${(100 * s.cause_shown_ci[0]).toFixed(0)}–${(100 * s.cause_shown_ci[1]).toFixed(0)}]`, 1150, y, 26, s.cause_shown_rate < .9 ? C.warn : C.ink, 'right', 600);
+    tx(`${s.false_per_hour.toFixed(1)}  [${s.false_per_hour_ci[0].toFixed(1)}–${s.false_per_hour_ci[1].toFixed(1)}]`, 1480, y, 26, C.ink, 'right', 600);
+    tx(sec(s.open_delay_ms_median), 1800, y, 26, s.open_delay_ms_median > 5000 ? C.bad : C.ink, 'right', 600);
+  });
+  const a = S.presets['v1-home'] && S.presets['v1-home'].face_ablation, so = S.presets['v1-home'] && S.presets['v1-home'].sound_only;
+  if (a && so) tx(`Face ablation (V1, same sessions): sound alone catches ${(100 * so.recall).toFixed(0)}% with ${so.false_per_hour.toFixed(1)} false clips/h; with the face ${(100 * S.presets['v1-home'].with_face.recall).toFixed(0)}% with ${S.presets['v1-home'].with_face.false_per_hour.toFixed(1)}/h (McNemar p ${a.mcnemar_p < .001 ? '< .001' : '= ' + a.mcnemar_p.toFixed(3)}).`, 80, 300 + Object.keys(S.presets).length * 92 + 20, 22, C.data, 'left', 600);
+  const pr = S.presets['v1-home'] && S.presets['v1-home'].pre_roll;
+  if (pr) tx(`Pre-roll: with the assumed reaction delay (median ${(S.config.lag_median_ms / 1000).toFixed(1)} s), clips starting 2 s before the trigger show the cause ${(100 * pr['2000'].rate).toFixed(0)}% of the time, 5 s before ${(100 * pr['5000'].rate).toFixed(0)}%. 15 s leaves room for slower reactions.`, 80, 300 + Object.keys(S.presets).length * 92 + 64, 22, C.ink);
+  tx('Synthetic: generated audience and calibrated scores, decisions by the production ServerSession. Not a measurement of a real audience.', 80, H - 60, 20, C.dim);
+}
+
+function draw() { if (!P) return; if (scene === 'title') drawTitle(); else if (scene === 'summary') drawSummary(); else drawSim(); }
+
+// ---- interactive page
+const presets = D.presets.map(prep);
+P = presets[0];
+const params = new URLSearchParams(location.search);
+const render = params.has('render');
+if (render) document.body.classList.add('render');
+let playing = false, last = 0;
+const bar = document.getElementById('presets'), note = document.getElementById('note'), seek = document.getElementById('seek'), play = document.getElementById('play'), speed = document.getElementById('speed');
+function choose(i) { P = presets[i]; T = Math.min(T, P.duration_ms); [...bar.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); note.textContent = P.note; draw(); }
+bar.innerHTML = presets.map((p, i) => `<button data-i="${i}">${p.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</button>`).join('');
+bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); });
+play.onclick = () => { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; play.setAttribute('aria-pressed', String(playing)); last = performance.now(); if (playing) requestAnimationFrame(tick); };
+seek.oninput = () => { T = seek.value / 1000 * P.duration_ms; draw(); };
+function tick(now) { if (!playing) return; T += (now - last) * +speed.value; last = now; if (T >= P.duration_ms) { T = P.duration_ms; playing = false; play.textContent = 'Play'; } seek.value = String(Math.round(T / P.duration_ms * 1000)); label = '×' + speed.value; draw(); requestAnimationFrame(tick); }
+// the many-session table
+if (D.stats) {
+  const S = D.stats;
+  document.getElementById('statsnote').textContent = `${S.sessions} synthetic sessions of ${S.config.minutes} minutes per system. Brackets: 95% intervals (Wilson for shares, exact Poisson for rates).`;
+  const pct = (v, ci) => `${(100 * v).toFixed(0)}% [${(100 * ci[0]).toFixed(0)}–${(100 * ci[1]).toFixed(0)}]`;
+  document.getElementById('stats').innerHTML = '<tr><th>System</th><th>Moments caught</th><th>Sound alone</th><th>Clip shows the cause</th><th>False clips per hour</th><th>Typical delay</th><th>Chunks dropped</th></tr>' +
+    Object.values(S.presets).map(p => { const s = p.with_face, o = p.sound_only; return `<tr><td>${p.title.replace(/</g, '&lt;')}</td><td>${pct(s.recall, s.recall_ci_wilson)}</td><td>${o ? pct(o.recall, o.recall_ci_wilson) : '—'}</td><td>${pct(s.cause_shown_rate, s.cause_shown_ci)}</td><td>${s.false_per_hour.toFixed(1)} [${s.false_per_hour_ci[0].toFixed(1)}–${s.false_per_hour_ci[1].toFixed(1)}]</td><td>${sec(s.open_delay_ms_median)}</td><td>${s.dropped_chunks} / ${s.chunks}</td></tr>`; }).join('');
+}
+choose(0);
+if (params.get('t')) { T = +params.get('t') * 1000; draw(); }
+// for the video recorder (server/tools/twin_video.py)
+window.twin = {presets: presets.map(p => ({key: p.key, duration: p.duration_ms})), set(i, t, sc, lab) { P = presets[i]; T = t; scene = sc || 'sim'; label = lab || ''; draw(); }};
+document.fonts && document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>

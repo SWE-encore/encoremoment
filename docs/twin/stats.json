@@ -1,0 +1,1220 @@
+{
+ "synthetic": true,
+ "config": {
+  "minutes": 10.0,
+  "viewers": 3,
+  "stimuli_per_minute": 1.0,
+  "min_gap_ms": 12000,
+  "stimulus_mix": {
+   "laughter": 0.6,
+   "scream": 0.1,
+   "gasp": 0.1,
+   "cheering": 0.1,
+   "applause": 0.1
+  },
+  "p_react": 0.7,
+  "lag_median_ms": 700.0,
+  "lag_sigma": 0.5,
+  "duration_median_ms": {
+   "laughter": 2500.0,
+   "scream": 900.0,
+   "gasp": 600.0,
+   "cheering": 3000.0,
+   "applause": 4000.0
+  },
+  "duration_sigma": 0.4,
+  "intensity_range": [
+   0.2,
+   1.0
+  ],
+  "p_face_visible": 0.8,
+  "distance_range_m": [
+   1.5,
+   3.5
+  ],
+  "distractors_per_minute": 2.0,
+  "distractor_duration_ms": [
+   500,
+   3000
+  ]
+ },
+ "sessions": 30,
+ "presets": {
+  "v1-home": {
+   "title": "V1 \u00b7 AWS GPU \u00b7 home Wi-Fi",
+   "note": "measured: median server inference 13.5 ms sound, 46.2 ms face at Q87 (README, Verification). assumed: 10 Mbps uplink, 30 ms round trip to Seoul.",
+   "system": {
+    "key": "v1-home",
+    "title": "V1 \u00b7 AWS GPU \u00b7 home Wi-Fi",
+    "profile": "v1",
+    "network": true,
+    "uplink_kbps": 10000,
+    "rtt_ms": 30,
+    "chunk_bytes": 4041,
+    "sender_buffer_bytes": 524288,
+    "sound_ms": 13.5,
+    "face_ms": 46.2,
+    "queue_limit": 96,
+    "note": "measured: median server inference 13.5 ms sound, 46.2 ms face at Q87 (README, Verification). assumed: 10 Mbps uplink, 30 ms round trip to Seoul."
+   },
+   "with_face": {
+    "moments": 270,
+    "found": 259,
+    "recall": 0.9592592592592593,
+    "recall_ci_wilson": [
+     0.9285322969042847,
+     0.9771012074891657
+    ],
+    "recall_ci_session_bootstrap": [
+     0.9325842696629213,
+     0.9831290214054417
+    ],
+    "false_clips": 151,
+    "hours": 5.0,
+    "false_per_hour": 30.2,
+    "false_per_hour_ci": [
+     25.575247132199383,
+     35.41936664125609
+    ],
+    "cause_shown": 259,
+    "cause_shown_rate": 1.0,
+    "cause_shown_ci": [
+     0.9853848824385248,
+     1.0
+    ],
+    "detect_delay_ms_median": 731,
+    "open_delay_ms_median": 812,
+    "open_delay_ms_p95": 1032.0,
+    "dropped_chunks": 0,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 29,
+      "total": 32,
+      "recall": 0.90625,
+      "ci": [
+       0.7578184527161214,
+       0.9675984487016338
+      ]
+     },
+     "laughter": {
+      "found": 153,
+      "total": 155,
+      "recall": 0.9870967741935484,
+      "ci": [
+       0.95417911647676,
+       0.9964543083298841
+      ]
+     },
+     "gasp": {
+      "found": 20,
+      "total": 26,
+      "recall": 0.7692307692307693,
+      "ci": [
+       0.5794844592105632,
+       0.8896615059421671
+      ]
+     },
+     "applause": {
+      "found": 30,
+      "total": 30,
+      "recall": 1.0,
+      "ci": [
+       0.8864866068260314,
+       1.0
+      ]
+     }
+    }
+   },
+   "pre_roll": {
+    "0": {
+     "covered": 0,
+     "found": 259,
+     "rate": 0.0,
+     "ci": [
+      0.0,
+      0.014615117561475339
+     ]
+    },
+    "2000": {
+     "covered": 225,
+     "found": 259,
+     "rate": 0.8687258687258688,
+     "ci": [
+      0.8221572045273758,
+      0.9045165890855903
+     ]
+    },
+    "5000": {
+     "covered": 259,
+     "found": 259,
+     "rate": 1.0,
+     "ci": [
+      0.9853848824385248,
+      1.0
+     ]
+    },
+    "10000": {
+     "covered": 259,
+     "found": 259,
+     "rate": 1.0,
+     "ci": [
+      0.9853848824385248,
+      1.0
+     ]
+    },
+    "15000": {
+     "covered": 259,
+     "found": 259,
+     "rate": 1.0,
+     "ci": [
+      0.9853848824385248,
+      1.0
+     ]
+    },
+    "20000": {
+     "covered": 259,
+     "found": 259,
+     "rate": 1.0,
+     "ci": [
+      0.9853848824385248,
+      1.0
+     ]
+    }
+   },
+   "sound_only": {
+    "moments": 270,
+    "found": 225,
+    "recall": 0.8333333333333334,
+    "recall_ci_wilson": [
+     0.7842703408723549,
+     0.873044299413214
+    ],
+    "recall_ci_session_bootstrap": [
+     0.7906896827299608,
+     0.8754970320088613
+    ],
+    "false_clips": 33,
+    "hours": 5.0,
+    "false_per_hour": 6.6,
+    "false_per_hour_ci": [
+     4.543136314545964,
+     9.268853853833857
+    ],
+    "cause_shown": 225,
+    "cause_shown_rate": 1.0,
+    "cause_shown_ci": [
+     0.9832134489943798,
+     1.0
+    ],
+    "detect_delay_ms_median": 734,
+    "open_delay_ms_median": 812,
+    "open_delay_ms_p95": 1032.0,
+    "dropped_chunks": 0,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 22,
+      "total": 32,
+      "recall": 0.6875,
+      "ci": [
+       0.5143332169904459,
+       0.8204745836639026
+      ]
+     },
+     "laughter": {
+      "found": 137,
+      "total": 155,
+      "recall": 0.8838709677419355,
+      "ci": [
+       0.823906677570482,
+       0.9252680082042908
+      ]
+     },
+     "gasp": {
+      "found": 11,
+      "total": 26,
+      "recall": 0.4230769230769231,
+      "ci": [
+       0.2554444331365657,
+       0.6105138625340829
+      ]
+     },
+     "applause": {
+      "found": 28,
+      "total": 30,
+      "recall": 0.9333333333333333,
+      "ci": [
+       0.7867654163738309,
+       0.9815229762087296
+      ]
+     }
+    }
+   },
+   "face_ablation": {
+    "only_with_face": 34,
+    "only_sound_only": 0,
+    "mcnemar_p": 1.1641532182693481e-10
+   }
+  },
+  "v1-weak": {
+   "title": "V1 \u00b7 AWS GPU \u00b7 weak uplink (48 kbps)",
+   "note": "assumed: 48 kbps uplink, below the 64.7 kbps the stream needs (measured), 120 ms round trip.",
+   "system": {
+    "key": "v1-weak",
+    "title": "V1 \u00b7 AWS GPU \u00b7 weak uplink (48 kbps)",
+    "profile": "v1",
+    "network": true,
+    "uplink_kbps": 48,
+    "rtt_ms": 120,
+    "chunk_bytes": 4041,
+    "sender_buffer_bytes": 524288,
+    "sound_ms": 13.5,
+    "face_ms": 46.2,
+    "queue_limit": 96,
+    "note": "assumed: 48 kbps uplink, below the 64.7 kbps the stream needs (measured), 120 ms round trip."
+   },
+   "with_face": {
+    "moments": 270,
+    "found": 241,
+    "recall": 0.8925925925925926,
+    "recall_ci_wilson": [
+     0.8500014187266772,
+     0.9241691576096597
+    ],
+    "recall_ci_session_bootstrap": [
+     0.8547282684934069,
+     0.9283218125960061
+    ],
+    "false_clips": 111,
+    "hours": 5.0,
+    "false_per_hour": 22.2,
+    "false_per_hour_ci": [
+     18.262665574036124,
+     26.734526478099145
+    ],
+    "cause_shown": 36,
+    "cause_shown_rate": 0.14937759336099585,
+    "cause_shown_ci": [
+     0.1098915843164463,
+     0.1998658366121533
+    ],
+    "detect_delay_ms_median": 782,
+    "open_delay_ms_median": 79574,
+    "open_delay_ms_p95": 88037.0,
+    "dropped_chunks": 5430,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 26,
+      "total": 32,
+      "recall": 0.8125,
+      "ci": [
+       0.6469084479862404,
+       0.9111045531043405
+      ]
+     },
+     "laughter": {
+      "found": 139,
+      "total": 155,
+      "recall": 0.896774193548387,
+      "ci": [
+       0.8388999755296505,
+       0.9354570526241062
+      ]
+     },
+     "gasp": {
+      "found": 19,
+      "total": 26,
+      "recall": 0.7307692307692307,
+      "ci": [
+       0.5391695962082383,
+       0.8629555167798162
+      ]
+     },
+     "applause": {
+      "found": 30,
+      "total": 30,
+      "recall": 1.0,
+      "ci": [
+       0.8864866068260314,
+       1.0
+      ]
+     }
+    }
+   },
+   "pre_roll": {
+    "0": {
+     "covered": 0,
+     "found": 241,
+     "rate": 0.0,
+     "ci": [
+      0.0,
+      0.01568957659048812
+     ]
+    },
+    "2000": {
+     "covered": 199,
+     "found": 241,
+     "rate": 0.8257261410788381,
+     "ci": [
+      0.772825613228613,
+      0.8684056584531022
+     ]
+    },
+    "5000": {
+     "covered": 241,
+     "found": 241,
+     "rate": 1.0,
+     "ci": [
+      0.9843104234095119,
+      1.0
+     ]
+    },
+    "10000": {
+     "covered": 241,
+     "found": 241,
+     "rate": 1.0,
+     "ci": [
+      0.9843104234095119,
+      1.0
+     ]
+    },
+    "15000": {
+     "covered": 241,
+     "found": 241,
+     "rate": 1.0,
+     "ci": [
+      0.9843104234095119,
+      1.0
+     ]
+    },
+    "20000": {
+     "covered": 241,
+     "found": 241,
+     "rate": 1.0,
+     "ci": [
+      0.9843104234095119,
+      1.0
+     ]
+    }
+   },
+   "sound_only": {
+    "moments": 270,
+    "found": 221,
+    "recall": 0.8185185185185185,
+    "recall_ci_wilson": [
+     0.7681834202698368,
+     0.8599172360030403
+    ],
+    "recall_ci_session_bootstrap": [
+     0.7695032455824017,
+     0.8661770339680468
+    ],
+    "false_clips": 33,
+    "hours": 5.0,
+    "false_per_hour": 6.6,
+    "false_per_hour_ci": [
+     4.543136314545964,
+     9.268853853833857
+    ],
+    "cause_shown": 32,
+    "cause_shown_rate": 0.14479638009049775,
+    "cause_shown_ci": [
+     0.10447011249525734,
+     0.1972600896504071
+    ],
+    "detect_delay_ms_median": 788,
+    "open_delay_ms_median": 83738,
+    "open_delay_ms_p95": 88045.0,
+    "dropped_chunks": 5430,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 22,
+      "total": 32,
+      "recall": 0.6875,
+      "ci": [
+       0.5143332169904459,
+       0.8204745836639026
+      ]
+     },
+     "laughter": {
+      "found": 132,
+      "total": 155,
+      "recall": 0.8516129032258064,
+      "ci": [
+       0.7871770333794679,
+       0.8990417964478448
+      ]
+     },
+     "gasp": {
+      "found": 11,
+      "total": 26,
+      "recall": 0.4230769230769231,
+      "ci": [
+       0.2554444331365657,
+       0.6105138625340829
+      ]
+     },
+     "applause": {
+      "found": 29,
+      "total": 30,
+      "recall": 0.9666666666666667,
+      "ci": [
+       0.8332960900859084,
+       0.9940914096183876
+      ]
+     }
+    }
+   },
+   "face_ablation": {
+    "only_with_face": 20,
+    "only_sound_only": 0,
+    "mcnemar_p": 1.9073486328125e-06
+   }
+  },
+  "v2-laptop": {
+   "title": "V2 \u00b7 on-device \u00b7 laptop CPU",
+   "note": "measured: YAMNet 6.1 ms per window on 2 CPU threads (README). assumed: 25 ms for MediaPipe + head.",
+   "system": {
+    "key": "v2-laptop",
+    "title": "V2 \u00b7 on-device \u00b7 laptop CPU",
+    "profile": "v2",
+    "network": false,
+    "uplink_kbps": 0.0,
+    "rtt_ms": 0.0,
+    "chunk_bytes": 0,
+    "sender_buffer_bytes": 524288,
+    "sound_ms": 6.1,
+    "face_ms": 25.0,
+    "queue_limit": 96,
+    "note": "measured: YAMNet 6.1 ms per window on 2 CPU threads (README). assumed: 25 ms for MediaPipe + head."
+   },
+   "with_face": {
+    "moments": 270,
+    "found": 253,
+    "recall": 0.937037037037037,
+    "recall_ci_wilson": [
+     0.9014916170261279,
+     0.9603209113482846
+    ],
+    "recall_ci_session_bootstrap": [
+     0.9026217228464419,
+     0.9674833304088437
+    ],
+    "false_clips": 158,
+    "hours": 5.0,
+    "false_per_hour": 31.6,
+    "false_per_hour_ci": [
+     26.864803768921444,
+     36.9294617836544
+    ],
+    "cause_shown": 253,
+    "cause_shown_rate": 1.0,
+    "cause_shown_ci": [
+     0.9850434628492905,
+     0.9999999999999999
+    ],
+    "detect_delay_ms_median": 800,
+    "open_delay_ms_median": 758,
+    "open_delay_ms_p95": 978.0,
+    "dropped_chunks": 0,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 26,
+      "total": 32,
+      "recall": 0.8125,
+      "ci": [
+       0.6469084479862404,
+       0.9111045531043405
+      ]
+     },
+     "laughter": {
+      "found": 152,
+      "total": 155,
+      "recall": 0.9806451612903225,
+      "ci": [
+       0.9446461303387816,
+       0.9933961232783706
+      ]
+     },
+     "gasp": {
+      "found": 18,
+      "total": 26,
+      "recall": 0.6923076923076923,
+      "ci": [
+       0.5001174167780164,
+       0.8349868440453624
+      ]
+     },
+     "applause": {
+      "found": 30,
+      "total": 30,
+      "recall": 1.0,
+      "ci": [
+       0.8864866068260314,
+       1.0
+      ]
+     }
+    }
+   },
+   "pre_roll": {
+    "0": {
+     "covered": 0,
+     "found": 253,
+     "rate": 0.0,
+     "ci": [
+      0.0,
+      0.01495653715070945
+     ]
+    },
+    "2000": {
+     "covered": 201,
+     "found": 253,
+     "rate": 0.7944664031620553,
+     "ci": [
+      0.7404472582203352,
+      0.8396771527067173
+     ]
+    },
+    "5000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    },
+    "10000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    },
+    "15000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    },
+    "20000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    }
+   },
+   "sound_only": {
+    "moments": 270,
+    "found": 208,
+    "recall": 0.7703703703703704,
+    "recall_ci_wilson": [
+     0.7166181870675666,
+     0.8165370211640616
+    ],
+    "recall_ci_session_bootstrap": [
+     0.7261135986210085,
+     0.8189049016474417
+    ],
+    "false_clips": 33,
+    "hours": 5.0,
+    "false_per_hour": 6.6,
+    "false_per_hour_ci": [
+     4.543136314545964,
+     9.268853853833857
+    ],
+    "cause_shown": 208,
+    "cause_shown_rate": 1.0,
+    "cause_shown_ci": [
+     0.9818663502315401,
+     1.0
+    ],
+    "detect_delay_ms_median": 782.0,
+    "open_delay_ms_median": 758.0,
+    "open_delay_ms_p95": 978.0,
+    "dropped_chunks": 0,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 18,
+      "total": 32,
+      "recall": 0.5625,
+      "ci": [
+       0.39325591136851984,
+       0.7183466888495962
+      ]
+     },
+     "laughter": {
+      "found": 126,
+      "total": 155,
+      "recall": 0.8129032258064516,
+      "ci": [
+       0.7442173086876324,
+       0.8664544940027284
+      ]
+     },
+     "gasp": {
+      "found": 10,
+      "total": 26,
+      "recall": 0.38461538461538464,
+      "ci": [
+       0.224285944357128,
+       0.5746514991488448
+      ]
+     },
+     "applause": {
+      "found": 27,
+      "total": 30,
+      "recall": 0.9,
+      "ci": [
+       0.7437891742081593,
+       0.9654001112526658
+      ]
+     }
+    }
+   },
+   "face_ablation": {
+    "only_with_face": 45,
+    "only_sound_only": 0,
+    "mcnemar_p": 5.684341886080802e-14
+   }
+  },
+  "v2-tv": {
+   "title": "V2 \u00b7 on-device \u00b7 TV-class Arm CPU",
+   "note": "assumed: 4x slower than the laptop (four mobile-class Arm cores shared with webOS).",
+   "system": {
+    "key": "v2-tv",
+    "title": "V2 \u00b7 on-device \u00b7 TV-class Arm CPU",
+    "profile": "v2",
+    "network": false,
+    "uplink_kbps": 0.0,
+    "rtt_ms": 0.0,
+    "chunk_bytes": 0,
+    "sender_buffer_bytes": 524288,
+    "sound_ms": 24.4,
+    "face_ms": 100.0,
+    "queue_limit": 96,
+    "note": "assumed: 4x slower than the laptop (four mobile-class Arm cores shared with webOS)."
+   },
+   "with_face": {
+    "moments": 270,
+    "found": 253,
+    "recall": 0.937037037037037,
+    "recall_ci_wilson": [
+     0.9014916170261279,
+     0.9603209113482846
+    ],
+    "recall_ci_session_bootstrap": [
+     0.9027166176331024,
+     0.9693897024458638
+    ],
+    "false_clips": 158,
+    "hours": 5.0,
+    "false_per_hour": 31.6,
+    "false_per_hour_ci": [
+     26.864803768921444,
+     36.9294617836544
+    ],
+    "cause_shown": 253,
+    "cause_shown_rate": 1.0,
+    "cause_shown_ci": [
+     0.9850434628492905,
+     0.9999999999999999
+    ],
+    "detect_delay_ms_median": 800,
+    "open_delay_ms_median": 833,
+    "open_delay_ms_p95": 1053.0,
+    "dropped_chunks": 0,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 26,
+      "total": 32,
+      "recall": 0.8125,
+      "ci": [
+       0.6469084479862404,
+       0.9111045531043405
+      ]
+     },
+     "laughter": {
+      "found": 152,
+      "total": 155,
+      "recall": 0.9806451612903225,
+      "ci": [
+       0.9446461303387816,
+       0.9933961232783706
+      ]
+     },
+     "gasp": {
+      "found": 18,
+      "total": 26,
+      "recall": 0.6923076923076923,
+      "ci": [
+       0.5001174167780164,
+       0.8349868440453624
+      ]
+     },
+     "applause": {
+      "found": 30,
+      "total": 30,
+      "recall": 1.0,
+      "ci": [
+       0.8864866068260314,
+       1.0
+      ]
+     }
+    }
+   },
+   "pre_roll": {
+    "0": {
+     "covered": 0,
+     "found": 253,
+     "rate": 0.0,
+     "ci": [
+      0.0,
+      0.01495653715070945
+     ]
+    },
+    "2000": {
+     "covered": 201,
+     "found": 253,
+     "rate": 0.7944664031620553,
+     "ci": [
+      0.7404472582203352,
+      0.8396771527067173
+     ]
+    },
+    "5000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    },
+    "10000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    },
+    "15000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    },
+    "20000": {
+     "covered": 253,
+     "found": 253,
+     "rate": 1.0,
+     "ci": [
+      0.9850434628492905,
+      0.9999999999999999
+     ]
+    }
+   },
+   "sound_only": {
+    "moments": 270,
+    "found": 208,
+    "recall": 0.7703703703703704,
+    "recall_ci_wilson": [
+     0.7166181870675666,
+     0.8165370211640616
+    ],
+    "recall_ci_session_bootstrap": [
+     0.72597732964281,
+     0.81755980861244
+    ],
+    "false_clips": 33,
+    "hours": 5.0,
+    "false_per_hour": 6.6,
+    "false_per_hour_ci": [
+     4.543136314545964,
+     9.268853853833857
+    ],
+    "cause_shown": 208,
+    "cause_shown_rate": 1.0,
+    "cause_shown_ci": [
+     0.9818663502315401,
+     1.0
+    ],
+    "detect_delay_ms_median": 782.0,
+    "open_delay_ms_median": 833.0,
+    "open_delay_ms_p95": 1053.0,
+    "dropped_chunks": 0,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 18,
+      "total": 32,
+      "recall": 0.5625,
+      "ci": [
+       0.39325591136851984,
+       0.7183466888495962
+      ]
+     },
+     "laughter": {
+      "found": 126,
+      "total": 155,
+      "recall": 0.8129032258064516,
+      "ci": [
+       0.7442173086876324,
+       0.8664544940027284
+      ]
+     },
+     "gasp": {
+      "found": 10,
+      "total": 26,
+      "recall": 0.38461538461538464,
+      "ci": [
+       0.224285944357128,
+       0.5746514991488448
+      ]
+     },
+     "applause": {
+      "found": 27,
+      "total": 30,
+      "recall": 0.9,
+      "ci": [
+       0.7437891742081593,
+       0.9654001112526658
+      ]
+     }
+    }
+   },
+   "face_ablation": {
+    "only_with_face": 45,
+    "only_sound_only": 0,
+    "mcnemar_p": 5.684341886080802e-14
+   }
+  },
+  "v1-on-tv": {
+   "title": "What if V1's models ran on the TV CPU?",
+   "note": "measured: AST 141 ms, YuNet + ConvNeXt up to 71 ms on 2 laptop CPU threads (README). assumed: 4x slower on a TV-class CPU. This is why V2 exists.",
+   "system": {
+    "key": "v1-on-tv",
+    "title": "What if V1's models ran on the TV CPU?",
+    "profile": "v1",
+    "network": false,
+    "uplink_kbps": 0.0,
+    "rtt_ms": 0.0,
+    "chunk_bytes": 0,
+    "sender_buffer_bytes": 524288,
+    "sound_ms": 564,
+    "face_ms": 284,
+    "queue_limit": 96,
+    "note": "measured: AST 141 ms, YuNet + ConvNeXt up to 71 ms on 2 laptop CPU threads (README). assumed: 4x slower on a TV-class CPU. This is why V2 exists."
+   },
+   "with_face": {
+    "moments": 270,
+    "found": 252,
+    "recall": 0.9333333333333333,
+    "recall_ci_wilson": [
+     0.8970914955563053,
+     0.9574175368149344
+    ],
+    "recall_ci_session_bootstrap": [
+     0.9017045454545455,
+     0.9628287209142228
+    ],
+    "false_clips": 144,
+    "hours": 5.0,
+    "false_per_hour": 28.8,
+    "false_per_hour_ci": [
+     24.288284239573084,
+     33.906702589508214
+    ],
+    "cause_shown": 80,
+    "cause_shown_rate": 0.31746031746031744,
+    "cause_shown_ci": [
+     0.263096415482564,
+     0.3773058851294022
+    ],
+    "detect_delay_ms_median": 733.5,
+    "open_delay_ms_median": 31849.0,
+    "open_delay_ms_p95": 54670.8,
+    "dropped_chunks": 1260,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 27,
+      "total": 32,
+      "recall": 0.84375,
+      "ci": [
+       0.6824585040246961,
+       0.931355797174943
+      ]
+     },
+     "laughter": {
+      "found": 149,
+      "total": 155,
+      "recall": 0.9612903225806452,
+      "ci": [
+       0.9181284248322602,
+       0.9821403152164162
+      ]
+     },
+     "gasp": {
+      "found": 19,
+      "total": 26,
+      "recall": 0.7307692307692307,
+      "ci": [
+       0.5391695962082383,
+       0.8629555167798162
+      ]
+     },
+     "applause": {
+      "found": 30,
+      "total": 30,
+      "recall": 1.0,
+      "ci": [
+       0.8864866068260314,
+       1.0
+      ]
+     }
+    }
+   },
+   "pre_roll": {
+    "0": {
+     "covered": 0,
+     "found": 252,
+     "rate": 0.0,
+     "ci": [
+      8.673617379884035e-19,
+      0.015014997328429092
+     ]
+    },
+    "2000": {
+     "covered": 220,
+     "found": 252,
+     "rate": 0.873015873015873,
+     "ci": [
+      0.8262335000176718,
+      0.9085965813404843
+     ]
+    },
+    "5000": {
+     "covered": 252,
+     "found": 252,
+     "rate": 1.0,
+     "ci": [
+      0.984985002671571,
+      1.0
+     ]
+    },
+    "10000": {
+     "covered": 252,
+     "found": 252,
+     "rate": 1.0,
+     "ci": [
+      0.984985002671571,
+      1.0
+     ]
+    },
+    "15000": {
+     "covered": 252,
+     "found": 252,
+     "rate": 1.0,
+     "ci": [
+      0.984985002671571,
+      1.0
+     ]
+    },
+    "20000": {
+     "covered": 252,
+     "found": 252,
+     "rate": 1.0,
+     "ci": [
+      0.984985002671571,
+      1.0
+     ]
+    }
+   },
+   "sound_only": {
+    "moments": 270,
+    "found": 222,
+    "recall": 0.8222222222222222,
+    "recall_ci_wilson": [
+     0.7721943834090476,
+     0.8632097688670023
+    ],
+    "recall_ci_session_bootstrap": [
+     0.7817364311315924,
+     0.8656773603248127
+    ],
+    "false_clips": 35,
+    "hours": 5.0,
+    "false_per_hour": 7.0,
+    "false_per_hour_ci": [
+     4.87575648050395,
+     9.735305473816613
+    ],
+    "cause_shown": 70,
+    "cause_shown_rate": 0.3153153153153153,
+    "cause_shown_ci": [
+     0.2577765370884927,
+     0.379136895776358
+    ],
+    "detect_delay_ms_median": 735.5,
+    "open_delay_ms_median": 31723.0,
+    "open_delay_ms_p95": 54685.0,
+    "dropped_chunks": 1260,
+    "chunks": 36000,
+    "by_kind": {
+     "cheering": {
+      "found": 27,
+      "total": 27,
+      "recall": 1.0,
+      "ci": [
+       0.8754449702581331,
+       1.0
+      ]
+     },
+     "scream": {
+      "found": 21,
+      "total": 32,
+      "recall": 0.65625,
+      "ci": [
+       0.48311087978962225,
+       0.7958956207556682
+      ]
+     },
+     "laughter": {
+      "found": 136,
+      "total": 155,
+      "recall": 0.8774193548387097,
+      "ci": [
+       0.8164801826833787,
+       0.9201033319019019
+      ]
+     },
+     "gasp": {
+      "found": 10,
+      "total": 26,
+      "recall": 0.38461538461538464,
+      "ci": [
+       0.224285944357128,
+       0.5746514991488448
+      ]
+     },
+     "applause": {
+      "found": 28,
+      "total": 30,
+      "recall": 0.9333333333333333,
+      "ci": [
+       0.7867654163738309,
+       0.9815229762087296
+      ]
+     }
+    }
+   },
+   "face_ablation": {
+    "only_with_face": 30,
+    "only_sound_only": 0,
+    "mcnemar_p": 1.862645149230957e-09
+   }
+  }
+ },
+ "seconds": 721.1
+}
