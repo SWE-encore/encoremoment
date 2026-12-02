@@ -2,7 +2,47 @@
 
 A simulated audience watches a movie. Their reactions go through the same path as in the product: camera and microphone, the PC, compression, the network or the device, the queue and the models, and the production `ServerSession` rules. The events that come back are scored against what the audience actually did, which the twin knows exactly because it decided it.
 
-**Open [`index.html`](index.html) in any browser** (offline, no install). Choose a system, press Play. `server/tools/twin_video.py` records the same page as an MP4.
+**Open [`index.html`](index.html) in any browser** (offline, no install). Press **Guided tour** for the explained version, or choose a system and press Play. `server/tools/twin_video.py` records the guided tour as an MP4.
+
+## The guided tour
+
+The tour follows one laugh in chapters. Each chapter pauses, zooms to one part of the screen, dims the rest, and explains it in a caption, with a **Built by our team** card for what we implemented there:
+
+| Chapter | Zooms to | Built by our team |
+|---|---|---|
+| Hook | the real audience recording (or its placeholder) | |
+| 1 · The room | camera, microphone, face scores | a face never opens a clip alone |
+| 2 · On the PC | ring buffer, analysis copy, compression | WebP + Opus: −97.9% upload |
+| 3 · To the cloud | SSM, K3s pods, Redis Streams, GPU, RDS | no inbound ports, Secrets Manager, metadata-only RDS |
+| 4 · The decision | the rules: sound alone or sound + face | fine-tuning: recall 35% → 76% |
+| 5 · The clip | timeline: event back, clip from 15 s before | ring buffer + pre-roll keep the cause |
+| Full speed, 6 · V2, stress tests | whole screen, then the data path | 0 bytes on the device; why V2 exists |
+| Real recording | your recording through the real models | |
+| Results, outro | the many-session table | |
+
+The chapters, captions and narration are the `STORY` list in [`viewer.html`](viewer.html). Each chapter lasts at least as long as its narration at about 2.6 words per second.
+
+## Add the real recording
+
+```bash
+python3 server/tools/twin_footage.py --video recording.mp4 \
+    --models models-device --face-python .venv-face/bin/python \
+    [--labels labels.csv] [--content what-was-on-tv.mp4] [--start 12 --duration 90] [--tour-from 30]
+python3 server/tools/twin_run.py trace           # adds docs/twin/footage.json as one more system
+python3 server/tools/twin_video.py --out encore-twin.mp4
+```
+
+The recording is scored by the real V2 models (YAMNet head, MediaPipe head) and decided by `ServerSession`, chunk by chunk as the PC sends it. It then plays in the room panel, opens the tour (hook) and has its own chapter. `labels.csv` (`onset_s,end_s,kind[,stimulus_s]`, times in the recording) is optional: with it the viewer also scores moments caught and whether each clip shows its cause. `--stand-in loudness` checks the plumbing without the models. The recording and `footage.json` stay out of git (`.gitignore`).
+
+## Narration and subtitles
+
+```bash
+python3 server/tools/twin_narrate.py encore-twin.mp4                  # on a Mac: the say voice → encore-twin-voice.mp4
+python3 server/tools/twin_narrate.py encore-twin.mp4 --recorded voice/  # your own takes 01.m4a, 02.m4a, …
+python3 server/tools/twin_narrate.py encore-twin.mp4 --subtitles-only   # encore-twin.srt for YouTube
+```
+
+`encore-twin.narration.txt` lists every line with its start time and length, as a script to read.
 
 | On screen | What it shows |
 |---|---|
@@ -47,6 +87,6 @@ What the twin says, under its assumptions:
 ```bash
 python3 server/tools/twin_run.py stats --sessions 30   # docs/twin/stats.json (about 12 min)
 python3 server/tools/twin_run.py trace --seed 10       # docs/twin/index.html from viewer.html
-python3 server/tools/twin_video.py --out encore-twin.mp4   # needs Playwright, Chrome and ffmpeg
+python3 server/tools/twin_video.py --out encore-twin.mp4   # guided tour; --plan presets for the plain run (Playwright, Chrome, ffmpeg)
 python3 -m pytest server/tests/test_twin.py
 ```

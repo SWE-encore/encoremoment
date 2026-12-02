@@ -38,6 +38,7 @@ body.render .chrome{display:none}body.render .stage{padding:0;max-width:none}bod
 <div class="chrome">
 <div class="bar" id="presets" role="group" aria-label="System"></div>
 <div class="bar">
+<button id="tour" aria-pressed="false">Guided tour</button>
 <button id="play" aria-pressed="false">Play</button>
 <select id="speed" aria-label="Speed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option></select>
 <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Time">
@@ -52,7 +53,9 @@ body.render .chrome{display:none}body.render .stage{padding:0;max-width:none}bod
 <script>
 {
 const D = /*__TWIN_DATA__*/null;
-const cv = document.getElementById('c'), g = cv.getContext('2d');
+const cv = document.getElementById('c'), screen = cv.getContext('2d');
+const off = document.createElement('canvas'); off.width = 1920; off.height = 1080;
+let g = off.getContext('2d');
 const W = 1920, H = 1080, FONT = 'Inter,system-ui,sans-serif';
 const C = {bg:'#16151b', panel:'#201f27', line:'#34323f', ink:'#f2efe8', dim:'#a29eb0', faint:'#5f5b6b',
   v1:'#5b8cff', v2:'#2fbf86', data:'#f2b632', ok:'#34c77b', warn:'#ff9a3c', bad:'#ff5a5f', gray:'#77737f'};
@@ -104,8 +107,8 @@ function header() {
   tx(P.title, 555, 32, 18, C.ink, 'left', 600);
   tx(fmt(T) + ' / ' + fmt(P.duration_ms), W - 330, 32, 24, C.ink, 'right', 600);
   if (label) tx(label, W - 300, 32, 18, C.data, 'left', 600);
-  rr(W - 200, 16, 176, 32, 16, '#2c2a35');
-  tx('Synthetic simulation', W - 112, 32, 15, C.dim, 'center', 600);
+  rr(W - 200, 16, 176, 32, 16, P.real ? '#1f3a2c' : '#2c2a35');
+  tx(P.real ? 'Real recording' : 'Synthetic simulation', W - 112, 32, 15, P.real ? C.ok : C.dim, 'center', 600);
 }
 
 function room() {
@@ -122,6 +125,7 @@ function room() {
   // TV-light from the screen on the audience
   const stim = P.stimuli.find(s => s.t <= T && T < s.t + 3000);
   const glow = g.createLinearGradient(0, y0 + h, 0, y0 + 200); glow.addColorStop(0, (stim ? KC[stim.kind] : '#8fb4ff') + '40'); glow.addColorStop(1, '#00000000'); g.fillStyle = glow; g.fillRect(x0, y0 + 200, w, h - 200);
+  if (P.footage) { roomFootage(x0, y0, w, h, stim); g.restore(); tx('The room · real recording', x0 + 18, y0 + 22, 16, C.dim, 'left', 600); return; }
   // viewers
   const ci = Math.min(P.chunks.length - 1, Math.floor(T / 500));
   const faces = P.chunks[ci].faces;
@@ -176,6 +180,24 @@ function room() {
   tx('camera + mic', x0 + 600, y0 + h - 56, 13, C.data, 'left', 600);
   g.restore();
   tx('The room, seen from the TV', x0 + 18, y0 + 22, 16, C.dim, 'left', 600);
+}
+
+
+// ---- footage (server/tools/twin_footage.py): a real recording replaces the drawn audience
+const vids = {};
+function vid(url) { if (!vids[url]) { const v = document.createElement('video'); v.src = url; v.muted = true; v.playsInline = true; v.preload = 'auto'; vids[url] = v; } return vids[url]; }
+function seekTo(v, sec) { return new Promise(res => { if (v.readyState >= 2 && Math.abs(v.currentTime - sec) < .02) return res(); let done = false; const fin = () => { if (!done) { done = true; v.removeEventListener('seeked', fin); res(); } }; v.addEventListener('seeked', fin); try { v.currentTime = sec; } catch (e) { fin(); } setTimeout(fin, 2000); }); }
+function footageTimes() { const out = []; if (P && P.footage) { out.push([P.footage.audience, P.footage.start_s + T / 1000]); if (P.footage.content) out.push([P.footage.content, (P.footage.content_start_s || 0) + T / 1000]); } return out; }
+function cover(v, x, y, w, h) { if (!v || v.readyState < 2) { rr(x, y, w, h, 0, '#0d0d12'); tx('loading recording…', x + w / 2, y + h / 2, 18, C.dim, 'center'); return; } const s = Math.max(w / v.videoWidth, h / v.videoHeight), vw = v.videoWidth * s, vh = v.videoHeight * s; g.drawImage(v, x + (w - vw) / 2, y + (h - vh) / 2, vw, vh); }
+function roomFootage(x0, y0, w, h, stim) {
+  cover(vid(P.footage.audience), x0, y0, w, h);
+  const grad = g.createLinearGradient(0, y0 + h - 140, 0, y0 + h); grad.addColorStop(0, '#00000000'); grad.addColorStop(1, '#000000cc'); g.fillStyle = grad; g.fillRect(x0, y0 + h - 140, w, 140);
+  rr(x0 + w - 230, y0 + 12, 214, 30, 15, '#000000aa'); tx('Real recording · real models', x0 + w - 123, y0 + 27, 14, C.ok, 'center', 800);
+  const sv = serverView(), hi = sv ? lastIndex(P.hops, sv.cap - 500, 't') : -1, hop = hi >= 0 ? P.hops[hi] : null;
+  const f = hop && hop.faces, sc = hop ? hop.scores : {};
+  tx('smile', x0 + 24, y0 + h - 70, 15, C.ink, 'left', 600); meter(x0 + 90, y0 + h - 76, 220, 12, f ? f.laugh : 0, KC.laughter, [[P.face_levels.laugh, false]]);
+  tx('laughter sound', x0 + 24, y0 + h - 40, 15, C.ink, 'left', 600); meter(x0 + 150, y0 + h - 46, 160, 12, sc.laughter || 0, KC.laughter, [[P.levels.laughter[0], false]]);
+  if (P.footage.content) { const v = vid(P.footage.content); g.save(); g.beginPath(); g.roundRect(x0 + w - 270, y0 + h - 170, 250, 150, 8); g.clip(); cover(v, x0 + w - 270, y0 + h - 170, 250, 150); g.restore(); tx('on TV', x0 + w - 262, y0 + h - 184, 13, C.dim, 'left', 600); }
 }
 
 function pipeline() {
@@ -331,6 +353,7 @@ function kpis() {
   const med = delays.length ? delays[Math.floor(delays.length / 2)] : null;
   const dropped = P.chunks.filter(c => c.cap <= T && c.dropped).length, sent = P.chunks.filter(c => c.cap <= T && !c.dropped).length;
   const up = P.system.network ? sent * P.system.chunk_bytes : 0;
+  if (P.footage && !P.moments.length) tiles.push(['Events opened', String(P.events.filter(e => e.open_received <= T).length), C.ink]); else
   tiles.push(['Moments caught', caught.length + ' / ' + known.length, C.ink]);
   tiles.push(['Clip shows the cause', shown + ' / ' + caught.length, shown < caught.length ? C.warn : C.ok]);
   tiles.push(['False clips', String(falses), falses ? C.gray : C.ink]);
@@ -364,7 +387,7 @@ function drawTitle() {
   tx('Living-room digital twin', W / 2, 420, 44, C.data, 'center', 600);
   tx('A synthetic audience reacts to a movie. The production server code decides what to clip.', W / 2, 520, 26, C.ink, 'center');
   tx('Model scores calibrated to measured accuracy · network and CPU limits from measured or stated values', W / 2, 565, 22, C.dim, 'center');
-  D.presets.forEach((p, i) => { const x = 210 + i * 310; rr(x, 680, 290, 90, 14, C.panel, p.profile === 'v1' ? C.v1 : C.v2); tx(p.title.split(' · ')[0], x + 145, 708, 20, p.profile === 'v1' ? C.v1 : C.v2, 'center', 800); tx(p.title.split(' · ').slice(1).join(' · ') || p.title, x + 145, 742, 15, C.ink, 'center'); });
+  D.presets.filter(p => !p.footage).forEach((p, i) => { const x = 210 + i * 310; rr(x, 680, 290, 90, 14, C.panel, p.profile === 'v1' ? C.v1 : C.v2); tx(p.title.split(' · ')[0], x + 145, 708, 20, p.profile === 'v1' ? C.v1 : C.v2, 'center', 800); tx(p.title.split(' · ').slice(1).join(' · ') || p.title, x + 145, 742, 15, C.ink, 'center'); });
 }
 
 function drawSummary() {
@@ -390,7 +413,155 @@ function drawSummary() {
   tx('Synthetic: generated audience and calibrated scores, decisions by the production ServerSession. Not a measurement of a real audience.', 80, H - 60, 20, C.dim);
 }
 
-function draw() { if (!P) return; if (scene === 'title') drawTitle(); else if (scene === 'summary') drawSummary(); else drawSim(); }
+function drawScene() { if (scene === 'title') drawTitle(); else if (scene === 'summary') drawSummary(); else drawSim(); }
+function draw() { if (!P) return; g = off.getContext('2d'); drawScene(); screen.setTransform(1, 0, 0, 1, 0, 0); screen.drawImage(off, 0, 0); }
+
+// ---- the guided tour: chapters that stop, zoom and explain (also what twin_video.py records)
+const REG = {full: [0, 0, 1920, 1080], room: [24, 84, 736, 430], pipe: [784, 84, 1112, 430], pc: [790, 116, 350, 300],
+  cloud: [1120, 116, 776, 300], wire: [1120, 280, 140, 150], gauges: [784, 450, 1112, 64], rules: [24, 530, 1872, 150],
+  tl: [24, 696, 1872, 288], kpis: [24, 996, 1872, 68], ruleTl: [24, 530, 1872, 454]};
+const STORY = [
+  {scene: 'hook', dur: 6000, say: 'By the time you hit record, the moment is already over.'},
+  {scene: 'intro', dur: 7000, say: 'Encore Moment watches the audience, not the screen. When people laugh, scream, gasp, cheer or applaud, it keeps the moment, starting fifteen seconds before.'},
+  {p: 'v1-home', t: [9000, 9000], zoom: 'full', map: true, dur: 8000, kicker: 'How to read this screen', title: 'Four parts, one laugh',
+    body: 'We follow one laugh from the sofa to a saved clip.', say: 'This is a simulated living room. We will follow one laugh through four parts: the room, the data path, the server\'s rules, and the timeline.'},
+  {p: 'v1-home', t: [9000, 11900], freeze: 3000, zoom: 'room', lay: 'right', spot: ['room'], kicker: 'Part 1 · The room', title: 'A camera and a microphone on the TV',
+    body: 'Every face gets a smile and a startle score. The face nearest the camera is the one the server uses.',
+    built: 'A face never opens a clip alone. It only backs up a sound, so a smile by itself is never recorded.',
+    say: 'A camera and a microphone sit on the TV. Every face gets a smile score and a startle score. Watch the middle viewer laugh at the punchline.'},
+  {p: 'v1-home', t: [11900, 12200], freeze: 2500, zoom: 'pc', lay: 'right', spot: ['pc'], kicker: 'Part 2 · On the PC', title: 'The recording never leaves the PC',
+    body: 'Full-quality video stays in a 35-second ring buffer. Every half second only a small analysis copy moves on: one 320×180 frame and 16 kHz mono sound.',
+    built: 'WebP + Opus shrink the analysis stream from 4.54 MB to 97 KB per 12 s: 97.9% less upload.',
+    say: 'The full recording stays on the PC, in a thirty-five second ring buffer. Only a small analysis copy moves on, compressed by ninety-eight percent.'},
+  {p: 'v1-home', t: [12000, 12700], freeze: 2500, zoom: 'cloud', lay: 'right', spot: ['cloud', 'wire'], kicker: 'Part 3 · To the cloud (V1)', title: 'Through the modules we deployed on AWS',
+    body: 'An SSM tunnel carries the chunk to AWS Seoul. In K3s, the session server puts a scoring job on Redis Streams; a GPU pod scores the sound with AST + LoRA and the face with ConvNeXt.',
+    built: 'No inbound ports. Passwords in Secrets Manager. Only finished events, never media, reach Amazon RDS.',
+    say: 'Every half second the chunk travels through an SSM tunnel to AWS. The session server queues a job in Redis Streams, and a GPU pod scores the sound and the face. The server has no open ports.'},
+  {p: 'v1-home', t: [10400, 13200], freeze: 2000, zoom: 'ruleTl', lay: 'top', spot: ['rules'], kicker: 'Part 4 · The decision', title: 'The rule that opens a clip',
+    body: 'A reaction opens on strong sound alone, or on weaker sound backed by the face for five seconds. UPDATE extends it; FINAL closes it.',
+    built: 'Our fine-tuning doubled sound recall on held-out clips: 35% → 76% (p < .0001).',
+    say: 'Here is the decision. The laughter score crosses its level, and the server opens an event. A weaker laugh would need the face to back it up.'},
+  {p: 'v1-home', t: [13200, 27000], freeze: 1500, zoom: 'tl', lay: 'top', spot: ['tl', 'kpis'], kicker: 'Part 5 · The clip', title: 'Only the event comes back',
+    body: 'The server returns an ID and timestamps, never media. The PC cuts its own recording from 15 seconds before the trigger, so the clip shows the punchline too.',
+    built: 'A 35 s ring buffer and a 15 s pre-roll: every clip on home Wi-Fi showed its cause (synthetic).',
+    say: 'Only the event comes back. The PC cuts its own recording, starting fifteen seconds before the laugh, so the clip also shows what caused it.'},
+  {p: 'v1-home', t: [27000, 100000], zoom: 'full', small: true, kicker: 'Full speed', title: 'Every reaction, false alarms included',
+    body: 'Grey clips are false alarms from other sounds. The twin counts them too.',
+    say: 'At full speed, reactions are caught one after another. The grey clips are false alarms from other sounds, and the twin counts those too.'},
+  {p: 'v2-laptop', t: [0, 60000], freeze: 1500, zoom: 'pipe', lay: 'top', spot: ['pipe'], kicker: 'Part 6 · V2 on the device', title: 'Same app, nothing leaves the home',
+    body: 'Small fine-tuned models run on the viewer\'s own CPU over loopback, with the same message contract and the same rules.',
+    built: 'Switching from V1 to V2 is one flag. 0 bytes uploaded, works offline.',
+    say: 'Version two runs small models on the viewer\'s own computer. Same app, same rules, and not a single byte leaves the home.'},
+  {p: 'v1-weak', t: [40000, 180000], freeze: 1000, zoom: 'pipe', lay: 'top', spot: ['pipe'], kicker: 'Stress test · a slow uplink', title: 'When the line is too slow',
+    body: 'The stream needs 64.7 kbps. At 48 kbps chunks pile up on the PC, results arrive a minute late, and the 35 s buffer has already lost each clip\'s start.',
+    say: 'Now a stress test. On a slow line, chunks pile up, results arrive a minute late, and the start of each clip is already gone.'},
+  {p: 'v1-on-tv', t: [40000, 180000], freeze: 1000, zoom: 'pipe', lay: 'top', spot: ['pipe'], kicker: 'Stress test · V1 on a TV', title: 'Why V2 exists',
+    body: 'V1\'s models would need 564 ms for every half-second chunk on a TV-class CPU, so the queue never empties. V2 needs about a fifth of the budget.',
+    say: 'And this is why version two exists. On a TV processor, the large models fall further behind every second.'},
+  {p: 'footage', t: 'footage', zoom: 'full', kicker: 'Real recording', title: 'Real faces, real laughter, real models',
+    body: 'Our own recording, scored by the fine-tuned V2 models and decided by the same server code.',
+    say: 'With a real recording, the same pipeline runs on real faces and real laughter.'},
+  {scene: 'summary', dur: 9000, say: 'Over thirty simulated hours, the home and on-device versions catch ninety-four to ninety-six percent of moments, and every clip shows its cause. The twin also shows a cost: the face adds about thirty false clips an hour, which we will tune before testing with real audiences.'},
+  {scene: 'outro', dur: 5000, say: 'Encore Moment. Group Encore, with LG Electronics.'},
+];
+const words = s => s.split(/\s+/).length;
+let TOUR = [];
+function buildTour() {
+  TOUR = []; let at = 0;
+  for (const seg of STORY) {
+    const need = Math.round(words(seg.say) / 2.6 * 1000 + 1400);
+    let dur = Math.max(seg.dur || 9000, need + (seg.freeze || 0) * .4);
+    if (seg.p && !presets.some(p => p.key === seg.p)) { if (seg.p !== 'footage') continue; }
+    TOUR.push({...seg, start: at, dur}); at += dur;
+  }
+  return at;
+}
+const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+const BOX = {right: [930, 30, 960, 1010], top: [40, 40, 1840, 560]};
+function view(seg) { // [x, y, k]: screen = (sim - [x, y]) * k
+  if (!seg || seg.scene || !seg.lay) return [0, 0, 1];
+  const [rx, ry, rw, rh] = REG[seg.zoom], [bx, by, bw, bh] = BOX[seg.lay];
+  const k = Math.min(2.2, bw / rw, bh / rh);
+  return [rx + rw / 2 - (bx + bw / 2) / k, ry + rh / 2 - (by + bh / 2) / k, k];
+}
+function lerpR(a, b, f) { return a.map((v, i) => v + (b[i] - v) * f); }
+function wrap(text, maxW, size, weight = 400) { g.font = `${weight} ${size}px ${FONT}`; const out = []; let line = ''; for (const wd of text.split(' ')) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; } if (line) out.push(line); return out; }
+function segAt(t) { let i = TOUR.findIndex(s => t < s.start + s.dur); if (i < 0) i = TOUR.length - 1; return i; }
+function tourState(t) {
+  const i = segAt(t), seg = TOUR[i], local = Math.max(0, t - seg.start);
+  let key = seg.p, simT = 0, sc = seg.scene || 'sim';
+  if (seg.p === 'footage') { const fp = presets.find(p => p.key === 'footage'); if (!fp) { sc = 'nofootage'; } else { key = 'footage'; simT = Math.min(fp.duration_ms, (fp.footage.tour_from_ms || 0) + local); } }
+  else if (seg.t) { const run = Math.max(1, seg.dur - (seg.freeze || 0)), f = Math.max(0, local - (seg.freeze || 0)) / run; simT = seg.t[0] + (seg.t[1] - seg.t[0]) * Math.min(1, f); }
+  if (sc === 'hook') { const fp = presets.find(p => p.key === 'footage'); if (fp) { key = 'footage'; simT = Math.min(fp.duration_ms, (fp.footage.tour_from_ms || 0) + local); } }
+  return {i, seg, local, key, simT, sc};
+}
+function drawTour(t) {
+  const st = tourState(t), seg = st.seg;
+  g = off.getContext('2d');
+  P = presets.find(p => p.key === st.key) || presets[0]; T = st.simT; label = ''; scene = 'sim';
+  if (st.sc === 'hook') drawHook(st.local); else if (st.sc === 'intro') drawIntro(); else if (st.sc === 'outro') drawOutro(); else if (st.sc === 'summary') drawSummary(); else if (st.sc === 'nofootage') drawNoFootage();
+  // camera move from the previous chapter's framing, drawn as vectors at the new scale so text stays sharp
+  const prev = st.i > 0 ? TOUR[st.i - 1] : null, to = view(seg), from = prev && !prev.scene ? view(prev) : to;
+  const f = ease(Math.min(1, st.local / 900)), kz = Math.exp(Math.log(from[2]) + (Math.log(to[2]) - Math.log(from[2])) * f);
+  const cx = (from[0] + W / 2 / from[2]) + ((to[0] + W / 2 / to[2]) - (from[0] + W / 2 / from[2])) * f, cy = (from[1] + H / 2 / from[2]) + ((to[1] + H / 2 / to[2]) - (from[1] + H / 2 / from[2])) * f;
+  const z = [cx - W / 2 / kz, cy - H / 2 / kz], k = kz;
+  screen.setTransform(1, 0, 0, 1, 0, 0); screen.fillStyle = '#0e0d12'; screen.fillRect(0, 0, W, H);
+  if (seg.scene || st.sc === 'nofootage') { screen.drawImage(off, 0, 0); }
+  else { g = screen; screen.setTransform(k, 0, 0, k, -z[0] * k, -z[1] * k); drawScene(); screen.setTransform(1, 0, 0, 1, 0, 0); }
+  g = screen; const X = x => (x - z[0]) * k, Y = y => (y - z[1]) * k;
+  const fade = Math.min(1, st.local / 600);
+  if (seg.spot) { g.save(); g.fillStyle = `rgba(10,9,14,${.62 * fade})`; g.beginPath(); g.rect(0, 0, W, H); for (const r of seg.spot) { const [x, y, w, h] = REG[r]; g.roundRect(X(x) - 6, Y(y) - 6, w * k + 12, h * k + 12, 16); } g.fill('evenodd'); g.restore(); }
+  if (seg.map) [['room', 1], ['pipe', 2], ['rules', 3], ['tl', 4]].forEach(([r, n]) => { const [x, y] = REG[r]; g.fillStyle = C.data; g.beginPath(); g.arc(X(x) + 4, Y(y) + 4, 26, 0, 7); g.fill(); tx(String(n), X(x) + 4, Y(y) + 5, 28, '#1a1416', 'center', 800); });
+  if (seg.title) tourCaption(seg, st.local, !!seg.spot && (seg.freeze || 0) > st.local);
+  if (seg.freeze && st.local < seg.freeze) { rr(W - 150, 22, 126, 36, 18, '#000000aa'); tx('❚❚ paused', W - 87, 40, 16, C.data, 'center', 800); }
+  // progress through the chapters
+  const total = TOUR[TOUR.length - 1].start + TOUR[TOUR.length - 1].dur; g.fillStyle = '#ffffff22'; g.fillRect(0, H - 6, W, 6); g.fillStyle = C.data; g.fillRect(0, H - 6, W * t / total, 6);
+  g = off.getContext('2d');
+}
+function tourCaption(seg, local, big) {
+  const a = Math.min(1, local / 700); g.globalAlpha = a;
+  const w = seg.small ? 720 : (seg.lay === 'right' ? 840 : 860), x = 40, bodyL = wrap(seg.body || '', w - 56, seg.small ? 20 : 24), builtL = seg.built ? wrap(seg.built, w - 76, 21, 600) : [];
+  const h = 34 + 54 + bodyL.length * (seg.small ? 28 : 33) + (builtL.length ? 30 + builtL.length * 29 + 24 : 0) + 24, y = seg.lay === 'right' ? (H - h) / 2 : H - h - 40;
+  rr(x, y, w, h, 18, '#14131aee', '#ffffff22');
+  tx(seg.kicker, x + 28, y + 34, 18, C.data, 'left', 800);
+  tx(seg.title, x + 28, y + 76, seg.small ? 30 : 38, C.ink, 'left', 800);
+  bodyL.forEach((l, i) => tx(l, x + 28, y + 118 + i * (seg.small ? 28 : 33), seg.small ? 20 : 24, '#dcd8e6'));
+  if (builtL.length) { const by = y + 118 + bodyL.length * 33 + 8; rr(x + 24, by, w - 48, 24 + builtL.length * 29 + 14, 12, '#2d2a1f', C.data); tx('Built by our team', x + 44, by + 22, 15, C.data, 'left', 800); builtL.forEach((l, i) => tx(l, x + 44, by + 50 + i * 29, 21, C.ink, 'left', 600)); }
+  g.globalAlpha = 1;
+}
+function drawHook(local) {
+  g.fillStyle = '#0b0a0f'; g.fillRect(0, 0, W, H);
+  if (P.key === 'footage') { cover(vid(P.footage.audience), 0, 0, W, H); g.fillStyle = '#00000088'; g.fillRect(0, 0, W, H); }
+  else { rr(W / 2 - 480, 200, 960, 540, 20, '#1b1a21', '#ffffff22'); tx('Your audience recording plays here', W / 2, 450, 34, C.dim, 'center', 600); tx('python3 server/tools/twin_footage.py --video recording.mp4', W / 2, 505, 22, C.faint, 'center'); }
+  g.globalAlpha = Math.min(1, local / 800); tx('By the time you hit record,', W / 2, 860, 52, C.ink, 'center', 800); tx('the moment’s already over.', W / 2, 930, 52, C.data, 'center', 800); g.globalAlpha = 1;
+}
+function drawIntro() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W / 2, 380, 50, W / 2, 380, 800); glow.addColorStop(0, '#ffd99a22'); glow.addColorStop(1, '#00000000'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  tx('Encore Moment', W / 2, 300, 96, C.ink, 'center', 800);
+  tx('It watches the audience, not the screen.', W / 2, 400, 40, C.data, 'center', 600);
+  tx('This film follows one laugh through the system, in a simulated living room and on real code.', W / 2, 480, 24, C.dim, 'center');
+  const items = [['Watches the audience', 'laugh · scream · gasp · cheer · applause'], ['Keeps the cause', 'clips start 15 s before the reaction'], ['Two versions', 'V1 on an AWS GPU · V2 on the device']];
+  items.forEach(([a, b], i) => { const x = 160 + i * 540; rr(x, 660, 500, 150, 16, C.panel, C.line); tx(a, x + 30, 712, 30, C.ink, 'left', 800); tx(b, x + 30, 760, 20, C.dim); });
+}
+function drawOutro() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  tx('Encore Moment', W / 2, 420, 96, C.ink, 'center', 800);
+  tx('Group Encore · CSE406 Software Engineering · Hanyang University · with LG Electronics', W / 2, 520, 26, C.dim, 'center');
+  tx('Synthetic results are labelled as such. Measured numbers come from the project README.', W / 2, 640, 20, C.faint, 'center');
+}
+function drawNoFootage() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  rr(360, 200, 1200, 520, 20, '#1b1a21', '#ffffff22');
+  tx('Real recording goes here', W / 2, 400, 40, C.ink, 'center', 800);
+  tx('python3 server/tools/twin_footage.py --video recording.mp4 --models models-device --face-python .venv-face/bin/python', W / 2, 470, 18, C.dim, 'center');
+  tx('then: python3 server/tools/twin_run.py trace --footage docs/twin/footage.json', W / 2, 505, 18, C.dim, 'center');
+}
+async function tourFrame(t) {
+  const st = tourState(t); const fp = presets.find(p => p.key === st.key);
+  if (fp && fp.footage) { const saveP = P, saveT = T; P = fp; T = st.simT; await Promise.all(footageTimes().map(([u, s]) => seekTo(vid(u), Math.max(0, s)))); P = saveP; T = saveT; }
+  drawTour(t);
+}
 
 // ---- interactive page
 const presets = D.presets.map(prep);
@@ -400,12 +571,19 @@ const render = params.has('render');
 if (render) document.body.classList.add('render');
 let playing = false, last = 0;
 const bar = document.getElementById('presets'), note = document.getElementById('note'), seek = document.getElementById('seek'), play = document.getElementById('play'), speed = document.getElementById('speed');
-function choose(i) { P = presets[i]; T = Math.min(T, P.duration_ms); [...bar.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); note.textContent = P.note; draw(); }
+function choose(i) { touring = false; tourBtn && tourBtn.setAttribute('aria-pressed', 'false'); P = presets[i]; T = Math.min(T, P.duration_ms); [...bar.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); note.textContent = P.note; draw(); }
 bar.innerHTML = presets.map((p, i) => `<button data-i="${i}">${p.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</button>`).join('');
 bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); });
 play.onclick = () => { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; play.setAttribute('aria-pressed', String(playing)); last = performance.now(); if (playing) requestAnimationFrame(tick); };
-seek.oninput = () => { T = seek.value / 1000 * P.duration_ms; draw(); };
-function tick(now) { if (!playing) return; T += (now - last) * +speed.value; last = now; if (T >= P.duration_ms) { T = P.duration_ms; playing = false; play.textContent = 'Play'; } seek.value = String(Math.round(T / P.duration_ms * 1000)); label = '×' + speed.value; draw(); requestAnimationFrame(tick); }
+let touring = false, tourT = 0, tourLen = 0;
+seek.oninput = () => { if (touring) { tourT = seek.value / 1000 * tourLen; drawTour(tourT); return; } T = seek.value / 1000 * P.duration_ms; draw(); };
+const tourBtn = document.getElementById('tour');
+tourBtn.onclick = () => { touring = !touring; tourBtn.setAttribute('aria-pressed', String(touring)); if (touring) { tourLen = buildTour(); tourT = 0; playing = true; play.textContent = 'Pause'; last = performance.now(); requestAnimationFrame(tick); } else { draw(); } };
+function syncVideos(on) { for (const [u, sec] of footageTimes()) { const v = vid(u); if (Math.abs(v.currentTime - sec) > .35) v.currentTime = sec; if (on && v.paused) v.play().catch(() => {}); if (!on) v.pause(); } }
+function tick(now) { if (!playing) return;
+  if (touring) { tourT += now - last; last = now; if (tourT >= tourLen) { tourT = tourLen - 1; playing = false; play.textContent = 'Play'; } seek.value = String(Math.round(tourT / tourLen * 1000)); const st = tourState(tourT); const fp = presets.find(p => p.key === st.key); if (fp && fp.footage) { const sp = P, sT = T; P = fp; T = st.simT; syncVideos(playing); P = sp; T = sT; } drawTour(tourT); requestAnimationFrame(tick); return; }
+  if (P.footage) syncVideos(true);
+  T += (now - last) * +speed.value; last = now; if (T >= P.duration_ms) { T = P.duration_ms; playing = false; play.textContent = 'Play'; } seek.value = String(Math.round(T / P.duration_ms * 1000)); label = '×' + speed.value; draw(); requestAnimationFrame(tick); }
 // the many-session table
 if (D.stats) {
   const S = D.stats;
@@ -417,7 +595,8 @@ if (D.stats) {
 choose(0);
 if (params.get('t')) { T = +params.get('t') * 1000; draw(); }
 // for the video recorder (server/tools/twin_video.py)
-window.twin = {presets: presets.map(p => ({key: p.key, duration: p.duration_ms})), set(i, t, sc, lab) { P = presets[i]; T = t; scene = sc || 'sim'; label = lab || ''; draw(); }};
+window.twin = {presets: presets.map(p => ({key: p.key, duration: p.duration_ms})), set(i, t, sc, lab) { P = presets[i]; T = t; scene = sc || 'sim'; label = lab || ''; draw(); },
+  tourLength: () => buildTour(), tourFrame, narration: () => { buildTour(); return TOUR.map(s => ({start_ms: Math.round(s.start), dur_ms: Math.round(s.dur), title: s.title || s.scene || '', text: s.say})); }};
 document.fonts && document.fonts.ready.then(draw);
 }
 </script>

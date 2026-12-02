@@ -13,3 +13,7 @@ artifacts/
 *.deletions.json
 *.deletions.json.tmp
 *.deletions.json.corrupt
+
+# Twin: real recordings and their scores stay local unless everyone in them agrees
+docs/twin/footage/
+docs/twin/footage.json

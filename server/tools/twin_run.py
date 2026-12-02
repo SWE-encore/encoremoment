@@ -145,6 +145,10 @@ def trace(key: str, seed: int, minutes: float) -> dict:
 
 def cmd_trace(args) -> int:
     data = {"synthetic": True, "presets": [trace(k, args.seed, args.minutes) for k in PRESETS]}
+    footage = Path(args.footage)
+    if footage.exists():
+        data["presets"].append(json.loads(footage.read_text()))
+        print(f"added the real recording from {footage}")
     stats_path = Path(args.stats)
     if stats_path.exists():
         data["stats"] = json.loads(stats_path.read_text())
@@ -168,6 +172,8 @@ def main(argv=None) -> int:
     t.add_argument("--minutes", type=float, default=3)
     t.add_argument("--stats", default=str(ROOT / "docs/twin/stats.json"))
     t.add_argument("--out", default=str(ROOT / "docs/twin/index.html"))
+    t.add_argument("--footage", default=str(ROOT / "docs/twin/footage.json"),
+                   help="a real recording from twin_footage.py, added as one more system when the file exists")
     args = ap.parse_args(argv)
     return cmd_stats(args) if args.cmd == "stats" else cmd_trace(args)
 
