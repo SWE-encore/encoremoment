@@ -358,6 +358,7 @@ client/tab-demo/                        Chrome tab prototype (labelled prototype
 | Message contract | [contracts/README.md](contracts/README.md) |
 | Deployment and server history | [deploy/README.md](deploy/README.md) |
 | Course submissions | [documents/README.md](documents/README.md) |
+| Living-room digital twin (synthetic audience through the real server, with bottlenecks) | [docs/twin/README.md](docs/twin/README.md) · open [docs/twin/index.html](docs/twin/index.html) |
 | Project blog | [Encore Moment on Notion](https://app.notion.com/p/LG-Encore-Moment-427f3ee262f481d0a12dca4850f76097) |
 
 ---
