@@ -33,22 +33,11 @@ from PySide6.QtWidgets import (
 from .pipeline import Frame, PlayerPipeline
 from ..ui.clip_stage import VideoStage
 from ..ui.formatting import format_ms
-from ..ui.trim_bar import make_trim_bar
+from ..ui.trim_bar import CLIP_HINT, clip_time, make_trim_bar
 
 POLL_MS = 15
 RATES = (0.5, 1.0, 1.5, 2.0)
 SEEK_STEP_MS = 5_000
-CLIP_HINT = ("Reaction clip: grey on the bar is its hidden editing margin. "
-             "Drag the yellow borders under the bar to keep more or less of it.")
-
-
-def clip_time(position: int, chosen: tuple[int, int] | None) -> str:
-    """Where a clip is, from its start border, and how long its chosen part is."""
-    if chosen is None:
-        return "--:-- / --:--"
-    start, end = chosen
-    since = position - start
-    return f"{'−' if since < 0 else ''}{format_ms(abs(since))} / {format_ms(end - start)}"
 
 
 class VideoView(QWidget):

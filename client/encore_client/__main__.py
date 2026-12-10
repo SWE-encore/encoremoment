@@ -76,7 +76,12 @@ def main(argv=None):
     parser.add_argument("--audio-codec", choices=("pcm", "opus"), help="preferred analysis audio codec")
     parser.add_argument("--session-id")
     parser.add_argument("--headless", action="store_true")
-    parser.add_argument("--no-player", action="store_true", help="UI/contract development without GStreamer")
+    parser.add_argument("--player", action="store_true",
+                        help="open the film player: reactions are timed on a film and Start waits for one "
+                             "(a video argument opens it too)")
+    parser.add_argument("--no-player", action="store_true",
+                        help="the window without the film player: Start works at once and times are seconds "
+                             "since Start (the default without --player or a video)")
     parser.add_argument("--clip-index", type=Path, help="local saved clip index")
     parser.add_argument("--event-db", type=Path, default=default_event_db(), metavar="FILE",
                         help="SQLite session history (default: %(default)s)")
@@ -105,6 +110,15 @@ def main(argv=None):
     parser.add_argument("--trigger", action="append", metavar="REACTION=LEVEL",
                         help="with --local-server: detector trigger level, e.g. laughter=0.6 (repeatable)")
     args = parser.parse_args(argv)
+    if args.player and (args.no_player or args.headless):
+        parser.error("--player opens the film player in the window; leave out --no-player and --headless")
+    # The window without the film player is the default: a session starts without a
+    # film, records the camera, the screen and the microphone, and its times are
+    # seconds since Start. The film player opens with --player or a video.
+    if not (args.player or args.video or args.headless):
+        args.no_player = True
+        if not (args.demo or args.scenario or args.mic_wav):
+            args.mic = True   # a live window always captures the microphone
     # A server and a V2 model folder: the window's switch picks the version of each
     # session (session/versions.py). The run's sessions start as V1's; Start swaps
     # in V2's runtime when it is chosen.
@@ -234,8 +248,10 @@ def main(argv=None):
             return code
         from PySide6.QtCore import Qt, QTimer
         from PySide6.QtWidgets import QApplication, QDockWidget, QMainWindow, QScrollArea
+        from .ui.theme import BASE_STYLE
         from .ui.workspace import Workspace
         app = QApplication.instance() or QApplication(sys.argv[:1])
+        app.setStyle(BASE_STYLE)   # the same widgets on macOS as on Linux and Windows (ui/theme.py)
         recorder_factory = None
         from .platform_support import camera_unavailable_reason, desktop_capture, needs_media_permission
         if scenario is None and desktop_capture():
@@ -261,8 +277,9 @@ def main(argv=None):
             win = QMainWindow()
             # The workspace (sensing rows, event list, clips and the clip video) is
             # taller than a laptop screen: scroll it instead of squashing the video.
-            # Without the film player the clip plays under the Saved clips buttons: give it room.
-            workspace.clips.video.setMinimumHeight(320)
+            # Without the film player the clip plays under the Saved clips buttons, with the
+            # screen of the same moments and the trim borders (ui/clip_viewer.py).
+            workspace.add_clip_viewer()
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QScrollArea.Shape.NoFrame)
@@ -271,8 +288,7 @@ def main(argv=None):
             scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
             scroll.setWidget(workspace)
             win.setCentralWidget(scroll)
-            win.setWindowTitle("Encore Moment — microphone test (no player)" if mic_clock
-                               else "Encore Moment — contract/UI development")
+            win.setWindowTitle("Encore Moment" if mic_clock else "Encore Moment — demo")
             win.resize(900, 900)
         else:
             try:

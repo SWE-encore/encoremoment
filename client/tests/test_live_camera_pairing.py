@@ -223,7 +223,7 @@ def test_detector_receipt_matches_the_uploaded_frame_and_expires_on_sensor_or_co
     assert session.confirmed_image is None and session.image_reply_ms is None
 
 
-def test_live_screen_shows_only_confirmed_frames_and_clears_when_folded(tmp_path, monkeypatch):
+def test_live_view_shows_the_webcam_and_the_receipt_and_clears_when_folded(tmp_path, monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QPushButton, QWidget
     from encore_client.ui.workspace import Workspace
@@ -248,7 +248,7 @@ def test_live_screen_shows_only_confirmed_frames_and_clears_when_folded(tmp_path
         workspace.refresh()
         app.processEvents()
         toggle = next(button for button in workspace.live_page.findChildren(QPushButton)
-                      if "Camera diagnostics" in button.text())
+                      if "Live camera and screen" in button.text())
         assert not toggle.isChecked() and not session.monitor_frames
         toggle.click()
         assert session.monitor_frames
@@ -258,13 +258,14 @@ def test_live_screen_shows_only_confirmed_frames_and_clears_when_folded(tmp_path
         monkeypatch.setattr(workspace.recorder, "latest_face", lambda: frame)
         monitor = workspace.capture_monitor
         workspace.refresh()
-        assert not monitor.local.image.isNull() and monitor.received.image.isNull()
+        assert not monitor.local.image.isNull() and "confirm" in monitor.status.text()
         session.confirmed_image, session.image_reply_ms = frame, 123
         workspace.refresh()
-        assert not monitor.received.image.isNull() and "123 ms" in monitor.status.text()
+        assert monitor.status.text().startswith("Detector confirmed a camera frame")
+        assert "123 ms" in monitor.status.text()
         toggle.click()
         assert not session.monitor_frames and session.confirmed_image is None
-        assert monitor.local.image.isNull() and monitor.received.image.isNull()
+        assert monitor.local.image.isNull() and monitor.screen.image.isNull()
     finally:
         workspace.shutdown()
         workspace.close()

@@ -18,7 +18,7 @@ from typing import Any
 
 REACTIONS = ("laughter", "scream", "gasp", "cheering", "applause")  # the contract's reaction types
 MIC_CLOCK_CONTENT_ID = "mic-clock"
-MIC_CLOCK_TITLE = "Microphone test - time since Start (no content player)"
+MIC_CLOCK_TITLE = "Live session - time since Start"
 
 
 def mic_clock_anchor(capture_ms: int) -> dict[str, Any]:

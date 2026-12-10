@@ -14,6 +14,9 @@ The file name is also added to ``temp_paths``, so deleting the clip deletes it
 (R7). Turning the screen off, ending the session or closing the app removes the
 capture folder. No system sound is recorded; the camera clip has the room sound.
 
+While recording, ``latest_preview`` gives the newest small frame of the same
+recording (480 px wide, 2 fps) for the live screen view (ui/capture_monitor.py).
+
 ``coverage_ms`` lists the capture times the screen file holds, back to back. The
 camera recorder and exporter (recorder.py, capture.py, export.py) are not
 changed. screen_map.py turns a clip's camera and screen coverage into "screen
@@ -37,6 +40,8 @@ FINISHED = ("ready", "partial")
 CLOSE_WAIT_MS = 3_000      # the last fragment of a span closes up to a second after it
 EXPORT_TIMEOUT_MS = 120_000
 WIDTH = 1280               # recorded width; the height keeps the screen's shape
+PREVIEW_WIDTH = 480        # the live screen view's frames (ui/capture_monitor.py)
+PREVIEW_FPS = 2
 SOURCE = "ximagesrc use-damage=false show-pointer=true"
 
 
@@ -56,23 +61,53 @@ def unavailable_reason(environ=None, platform=None) -> str | None:
 # ---- recording --------------------------------------------------------------------
 
 class ScreenCapture:
-    """The screen in one-second VP8 fragments (closed GOPs), like the camera."""
+    """The screen in one-second VP8 fragments (closed GOPs), like the camera.
+
+    A second branch keeps the newest small RGB frame of the same recording for the
+    live screen view (``latest_preview``); it never holds up the recording."""
 
     def __init__(self, directory: Path, *, source: str = SOURCE):
         Gst = self.Gst = gst()
         self.pipeline = Gst.parse_launch(
             f"{source} ! videoconvert ! videoscale ! videorate ! "
-            f"video/x-raw,format=I420,width={WIDTH},pixel-aspect-ratio=1/1,framerate=10/1 ! "
-            "vp8enc deadline=1 keyframe-max-dist=10 target-bitrate=1500000 ! "
+            f"video/x-raw,format=I420,width={WIDTH},pixel-aspect-ratio=1/1,framerate=10/1 ! tee name=split "
+            "split. ! queue ! vp8enc deadline=1 keyframe-max-dist=10 target-bitrate=1500000 ! "
             "splitmuxsink name=ring max-size-time=1000000000 send-keyframe-requests=true "
-            "async-finalize=true muxer-factory=webmmux")
+            "async-finalize=true muxer-factory=webmmux "
+            "split. ! queue leaky=downstream max-size-buffers=2 ! videorate drop-only=true ! "
+            f"video/x-raw,framerate={PREVIEW_FPS}/1 ! videoscale ! videoconvert ! "
+            f"video/x-raw,format=RGB,width={PREVIEW_WIDTH},pixel-aspect-ratio=1/1 ! "
+            "appsink name=preview max-buffers=1 drop=true sync=false async=false emit-signals=false")
         self.ring = self.pipeline.get_by_name("ring")
         self.ring.set_property("location", str(directory / "screen-%08d.webm"))
+        self.preview = self.pipeline.get_by_name("preview")
+        self._preview = None       # (number, width, height, stride, RGB bytes) of the newest frame
+        self._previews = 0
         self.opened = {}
         self.clock_origin = None
         if self.pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
             self.close()
             raise RuntimeError("GStreamer could not start screen recording")
+
+    def latest_preview(self):
+        """The newest frame of the recording, small: ``(number, width, height, stride,
+        RGB bytes)``, or None before the first one."""
+        sample = self.preview.emit("try-pull-sample", 0)
+        if sample is not None:
+            structure = sample.get_caps().get_structure(0)
+            width, height = structure.get_value("width"), structure.get_value("height")
+            buffer = sample.get_buffer()
+            ok, info = buffer.map(self.Gst.MapFlags.READ)
+            if ok:
+                try:
+                    data = bytes(info.data)
+                finally:
+                    buffer.unmap(info)
+                stride = len(data) // height if height else 0
+                if width > 0 and height > 0 and stride >= 3 * width:
+                    self._previews += 1
+                    self._preview = (self._previews, width, height, stride, data)
+        return self._preview
 
     def poll(self) -> list[Segment]:
         Gst = self.Gst
@@ -133,6 +168,17 @@ class ScreenRecorder:
     @property
     def on(self) -> bool:
         return self.capture is not None
+
+    def latest_preview(self):
+        """The newest small frame of the screen being recorded (ScreenCapture.latest_preview),
+        or None while it is off or before its first frame."""
+        latest = getattr(self.capture, "latest_preview", None)
+        if latest is None:
+            return None
+        try:
+            return latest()
+        except (RuntimeError, ValueError, TypeError):
+            return None
 
     def turn_on(self) -> bool:
         if self.capture is not None:

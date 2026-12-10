@@ -2,9 +2,9 @@
 
 See the [root README](../README.md) for the common entry point and team workflow, and [desktop runtime and model training](../docs/desktop-runtime.md) for the current data flow. The [earlier architecture notes](../docs/architecture.md) record the first desktop milestone.
 
-- Normal launch: `python -m encore_client` (run from this folder)
+- Normal launch: `python -m encore_client` (run from this folder): the window without the film player, so **Start session** works at once and records the microphone, the camera and the screen
+- With the film player (reactions timed on a film; Ubuntu with GStreamer): `python -m encore_client --player`, or pass the video file
 - Built-in demo server and integrated UI: `python -m encore_client --demo`
-- Windows UI development: `python -m encore_client --demo --no-player`
 - Automated delivery check: `python -m encore_client --demo --headless`
 - Integration tests: `python -m pytest -q` from the repository root
 
@@ -53,14 +53,14 @@ The Encore Moment PC client (Python, PySide6, GStreamer). It currently contains 
 
 ## What the player does
 
-During a live desktop session, expand **Camera diagnostics** to compare the webcam with the latest frame the detector has acknowledged. [Frame receipts and camera preprocessing](../docs/camera-performance.md)
+During a live desktop session, expand **Live camera and screen** to see the webcam and the screen being recorded next to each other. The line under them says whether the detector has confirmed a camera frame; a server without a face model (V1 started without `--face-python`) never does, and its reactions come from sound alone. [Frame receipts and camera preprocessing](../docs/camera-performance.md)
 
 - Plays a local video file (MP4/H.264+AAC, WebM, MKV, …) with play/pause, seek (slider, ←/→ = ±5 s), speed (0.5–2×) and Space to toggle.
 - Sends a **playback anchor** whenever playback changes: opened (paused at 0), play, pause, seek landed, speed change, end of file, and every 10 s while playing. Anchors are `playback_anchor` messages from [`contracts/`](../contracts/README.md). They are shown in the window and can be written to a JSON Lines file.
 - **Epochs** follow the contract: a new epoch on every seek and every new file; pause, resume and speed change keep the epoch. `AnchorTracker.map_time(capture_ms)` turns any capture time into `(epoch, content timecode)`, or `None` if no anchor existed yet (contract status `pending`).
 - Routes audio through `volume ! webrtcechoprobe` at 48 kHz in the same top-level pipeline, so the microphone branch with `webrtcdsp` can be added there later (Submission B, R1). If the probe plugin is missing, a buffer probe after `volume` copies what is about to be played, and the linear canceller (`player/linear_echo.py`, EM-10) uses that as the reference; the status bar says so.
-- Plays saved reaction clips in the same big video area. A clip started from Saved clips, Tonight's Highlights or the event list covers the paused film, with a bar naming the clip and its status and a **■ Back to film** button. While the clip shows, the progress bar, the time, Play/Pause and Space, ←/→ (±5 s) control the clip, and speed is off. The bar covers the whole clip file: the hidden editing margins (5 s before and after) are grey, and two yellow borders mark the part that plays. A click on the bar jumps there. The grips under the bar drag a border into a margin or into the clip, at least 1 s and at most 1:30 long; the new part is saved to the clip index (`trim_ms`) when the grip is let go. The clip's status and gaps stay as recorded. At the end of the part the clip pauses on its last frame; Play starts it again. Only **■ Back to film** or **Stop clip** (or the film starting to play) shows the film again, where it was. The film's pipeline and anchors are not touched, so reaction timecodes are unaffected (`ui/clip_stage.py`, `ui/trim_bar.py`). A clip has two pictures, shown as **Camera** and **Screen** tabs or **Side by side** (the button then reads **Tabs**; the choice stays for the next clip). Screen is the screen recording of the same moments, played silently in step with the clip (`ui/screen_view.py`). Without the player (`--no-player`), clips play under the Saved clips buttons. With `--demo`, the clip index is the repository's `samples/clip_index.json`, so moving a border there changes that file.
-- Records the screen for reaction clips, if the user turns on **Record screen** under the camera control (off by default; only during a session; End turns it off). While on, the indicator is red and the whole screen is recorded (X11, `ximagesrc`, 1280 px wide at 10 fps), including this window, notifications and other windows; no system sound. Only the last 35 s, plus what clips still need, is kept on disk. For each saved camera clip, the one-second screen fragments covering the same capture time are joined without re-encoding into `<clip_id>.screen.webm` next to the clip, listed in its row's `screen` and `temp_paths`, so deleting the clip deletes it (R7). The Screen tab or side-by-side view plays it in step with the camera clip. Not on Wayland, Windows or macOS yet; DRM-protected video (e.g. in a browser) records as black (`clips/screen.py`, `clips/screen_map.py`, `ui/screen_panel.py`).
+- Plays saved reaction clips in the same big video area. A clip started from Saved clips, Tonight's Highlights or the event list covers the paused film, with a bar naming the clip and its status and a **■ Back to film** button. While the clip shows, the progress bar, the time, Play/Pause and Space, ←/→ (±5 s) control the clip, and speed is off. The bar covers the whole clip file: the hidden editing margins (5 s before and after) are grey, and two yellow borders mark the part that plays. A click on the bar jumps there. The grips under the bar drag a border into a margin or into the clip, at least 1 s and at most 1:30 long; the new part is saved to the clip index (`trim_ms`) when the grip is let go. The clip's status and gaps stay as recorded. At the end of the part the clip pauses on its last frame; Play starts it again. Only **■ Back to film** or **Stop clip** (or the film starting to play) shows the film again, where it was. The film's pipeline and anchors are not touched, so reaction timecodes are unaffected (`ui/clip_stage.py`, `ui/trim_bar.py`). A clip has two pictures, shown as **Camera** and **Screen** tabs or **Side by side** (the button then reads **Tabs**; the choice stays for the next clip). Screen is the screen recording of the same moments, played silently in step with the clip (`ui/screen_view.py`). Without the player (`--no-player`), the clip plays under the Saved clips buttons with the same **Camera** and **Screen** pictures (side by side at first), a Play/Pause button and the same bar with its grey margins and yellow borders, saved when a grip is let go (`ui/clip_viewer.py`). With `--demo`, the clip index is the repository's `samples/clip_index.json`, so moving a border there changes that file.
+- Records the screen for reaction clips, if the user turns on **Screen** (the chip before Start, the **Screen** switch in the REC bar next to Camera and Mic, or **Record screen** under Devices and session; off by default; only during a session; End turns it off). **Live camera and screen** shows its newest frame (480 px wide, 2 fps). While on, the indicator is red and the whole screen is recorded (X11, `ximagesrc`, 1280 px wide at 10 fps), including this window, notifications and other windows; no system sound. Only the last 35 s, plus what clips still need, is kept on disk. For each saved camera clip, the one-second screen fragments covering the same capture time are joined without re-encoding into `<clip_id>.screen.webm` next to the clip, listed in its row's `screen` and `temp_paths`, so deleting the clip deletes it (R7). The Screen tab or side-by-side view plays it in step with the camera clip. Not on Wayland, Windows or macOS yet; DRM-protected video (e.g. in a browser) records as black (`clips/screen.py`, `clips/screen_map.py`, `ui/screen_panel.py`).
 - Downloads a saved clip as MP4, cut exactly to the part between its borders: **Download clip…** under Saved clips, or **⤓ Download** over a playing clip (which uses its borders as they are now, saved or not). H.264 + AAC, so it plays on phones, Windows and macOS. A clip without a screen recording downloads as one camera video. A clip with one downloads either as two files of the same length, `NAME-camera.mp4` (with the room sound) and `NAME-screen.mp4` (silent), or as one video with the camera as a box on the screen: drag the box to place it, and drag its corner, turn the wheel or use the slider to size it; the next download in the run starts from the same place. Moments the screen was not recorded are black. Needs `ffmpeg` with an H.264 encoder (the install line below); without it the buttons are off and say why. Files are written as `.part` and renamed when done, so a cancelled or failed download leaves nothing (`clips/download.py`, `ui/download_dialog.py`).
 - Echo cancellation can be turned off and on in the workspace (R12, EM-21). The line under the microphone shows the requested mode, what the newest audio really got (cancelling, warming up, no playback reference, off) and the mode revision sent to the server; see `docs/em-21-aec-mode.md`.
 
@@ -106,7 +106,7 @@ For the project server, run `bash client/tab-demo/run-live.sh` and keep that ter
 In a second Terminal in the checkout:
 
 ```sh
-PYTHONPATH=client .venv/bin/python -m encore_client --no-player --mic --server ws://127.0.0.1:8765
+PYTHONPATH=client .venv/bin/python -m encore_client --server ws://127.0.0.1:8765
 ```
 
 For on-device V2, launch the app with `--profile v2 --models FOLDER --face-python PYTHON`. It runs the detector in the app and passes it raw samples through a local queue. [V2 model setup](../docs/app-versions.md#running-the-device-version)
@@ -166,24 +166,24 @@ cd client
 ../.venv/bin/python -m encore_client --headless --session-id ses-sample-07 --mic-wav laugh.wav --timeout 5
 ```
 
-## Live microphone without the player
+## The window without the film player (the default)
 
-On machines without the Ubuntu player (for example macOS), the main window can still run a live session from the PC microphone and show the results in the normal timeline and Highlights:
+Without `--player` or a video, the main window runs a live session from the PC microphone (and the camera and screen when they are on) without a film, on every OS, and shows the results in the normal timeline and Highlights. `--no-player` still selects it explicitly:
 
 ```sh
 cd client
-../.venv/bin/python -m encore_client --no-player --mic --local-server loudness
+../.venv/bin/python -m encore_client --local-server loudness
 # stricter loudness trigger in a noisy room
-../.venv/bin/python -m encore_client --no-player --mic --local-server loudness --trigger laughter=0.6
+../.venv/bin/python -m encore_client --local-server loudness --trigger laughter=0.6
 # or a session server started elsewhere (for example through an SSH tunnel)
-../.venv/bin/python -m encore_client --no-player --mic --server ws://127.0.0.1:8765
+../.venv/bin/python -m encore_client --server ws://127.0.0.1:8765
 ```
 
 **Microphone on/off (R8, EM-17).** With `--mic` or `--mic-wav`, a control under the sensing line shows the actual microphone state and turns it off and on during a session. Off closes the capture device, stops the upload and sends `control_update` with a new generation, so new events from the old generation are refused on the PC and on the server; an event that was already open is still closed. On opens the device again in a new generation. The camera state is never changed by it. Start turns the microphone on; End closes the device. If the device cannot open, the microphone stays off and the error is shown. While a real microphone is on, 1.5 s of exact silence from it shows a red warning that it is probably muted in the system settings: a quiet room is never exactly zero, and a muted input would let a whole session pass with no reactions detected.
 
 `--local-server loudness` and `--local-server yamnet` start the test bench’s built-in session server. For the fine-tuned V2 models, use `--profile v2` or its alias `--local-server device` with `--models FOLDER`. Add `--face-python PYTHON` for facial reactions. [Model setup](../docs/app-versions.md#running-the-device-version)
 
-Without a player there is no content position, so Start sends a *microphone clock* anchor (`content_id: mic-clock`): timeline times are seconds since Start, and the title says so. Nothing is echo-cancelled (`aec: off`); use headphones if anything else is playing. This is a demonstration path, not the product's capture path (R1).
+Without a player there is no content position, so Start sends a *microphone clock* anchor (`content_id: mic-clock`): timeline times are seconds since Start. Nothing is echo-cancelled (`aec: off`); use headphones if anything else is playing. To time reactions on a film, with echo cancellation against the film's sound, use `--player`.
 
 ## Test bench
 
