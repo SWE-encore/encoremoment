@@ -231,11 +231,14 @@ class Workspace(QWidget):
         row.addStretch(1)
         self.camera_toggle = QPushButton("Camera")
         self.mic_toggle = QPushButton("Mic")
-        for toggle in (self.camera_toggle, self.mic_toggle):
+        self.screen_toggle = QPushButton("Screen")   # shown once there is screen recording
+        self.screen_toggle.hide()
+        for toggle in (self.camera_toggle, self.mic_toggle, self.screen_toggle):
             toggle.setObjectName("recToggle")
             row.addWidget(toggle)
         self.camera_toggle.clicked.connect(self._toggle_camera)
         self.mic_toggle.clicked.connect(self._toggle_microphone)
+        self.screen_toggle.clicked.connect(self._toggle_screen)
         end = self.session_panel.end_btn
         end.setText("■  End")
         end.setObjectName("endBtn")
@@ -251,8 +254,9 @@ class Workspace(QWidget):
         inner.addWidget(self.live_list)
         self.capture_monitor = None
         if self.recorder is not None:
+            # The webcam and the screen as they are recorded, and the detector's receipt line.
             self.capture_monitor = CaptureMonitor()
-            toggle, monitor = self._section("Camera diagnostics", self.capture_monitor)
+            toggle, monitor = self._section("Live camera and screen", self.capture_monitor)
             inner.addWidget(toggle)
             inner.addWidget(monitor)
             toggle.toggled.connect(lambda _on: self._refresh_monitor())
@@ -384,6 +388,13 @@ class Workspace(QWidget):
         self.screen_card = card("Screen recording", self.screen_panel)
         self.screen_card.layout().addStretch(1)
         self.sensors.addWidget(self.screen_card)
+
+    def add_clip_viewer(self):
+        """Without the film player (--no-player): saved clips play under the Saved clips
+        buttons with the screen of the same moments and the trim borders (ui/clip_viewer.py)."""
+        from .clip_viewer import ClipViewer
+        self.clip_viewer = ClipViewer(self.clips)
+        return self.clip_viewer
 
     def add_echo_control(self, mode):
         """Show the echo cancellation switch and its requested/effective mode (R12).
@@ -526,7 +537,8 @@ class Workspace(QWidget):
             self.session.clear_frame_receipts()
         self.session.monitor_frames = visible
         if visible:
-            self.capture_monitor.refresh(self.recorder, self.session)
+            unavailable = self.screen_panel.unavailable_reason if self.screen_panel is not None else None
+            self.capture_monitor.refresh(self.recorder, self.session, self.screen, unavailable)
 
     def refresh(self):
         if self.camera is not None and self.session.state not in ACTIVE:
@@ -682,6 +694,25 @@ class Workspace(QWidget):
         self.mic_toggle.setEnabled(self.microphone is not None and self.microphone.switch.can_toggle)
         set_flag(self.mic_toggle, "on", mic_on)
         _set_text(self.mic_toggle, "Mic on" if mic_on else "Mic off")
+        panel = self.screen_panel
+        self.screen_toggle.setVisible(panel is not None)
+        if panel is None:
+            return
+        screen_on = self.screen.on
+        self.screen_toggle.setEnabled(screen_on or (self.session.state in ACTIVE
+                                                    and panel.unavailable_reason is None))
+        set_flag(self.screen_toggle, "on", screen_on)
+        _set_text(self.screen_toggle, "Screen on" if screen_on else "Screen off")
+        tip = (f"Screen recording unavailable: {panel.unavailable_reason}." if panel.unavailable_reason
+               else self.screen.error or ("Recording the whole screen, including this window and notifications."
+                                          if screen_on else "Record the screen for the reaction clips."))
+        if self.screen_toggle.toolTip() != tip:
+            self.screen_toggle.setToolTip(tip)
+
+    def _toggle_screen(self):
+        if self.screen_panel is not None:
+            self.screen_panel.toggle()
+            self._refresh_toggles()
 
     def _toggle_camera(self):
         if self.camera is None:

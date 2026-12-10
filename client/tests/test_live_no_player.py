@@ -140,8 +140,10 @@ def test_events_are_mapped_to_time_since_start():
 
 
 @pytest.mark.parametrize("platform", ["linux", "darwin"])
-@pytest.mark.parametrize("no_player", [False, True])
-def test_live_cli_connects_microphone_to_the_selected_player(monkeypatch, no_player, platform):
+@pytest.mark.parametrize("window", ["default", "--no-player", "--player"])
+def test_live_cli_connects_microphone_to_the_selected_player(monkeypatch, window, platform):
+    """Without --player (or a film) the window has no film player: Start needs no film."""
+    no_player = window != "--player"
     from unittest.mock import Mock
 
     from encore_client.__main__ import main
@@ -165,7 +167,10 @@ def test_live_cli_connects_microphone_to_the_selected_player(monkeypatch, no_pla
     audio_input = Mock()
     monkeypatch.setattr(live_mic, "QtAudioInput", audio_input)
 
-    assert main(["--mic", *(["--no-player"] if no_player else [])]) == 0
+    assert main(["--mic", *([] if window == "default" else [window])]) == 0
+    player_class = sys.modules["encore_client.player.window"].PlayerWindow
+    assert player_class.called == (not no_player)
+    assert workspace.add_clip_viewer.called == no_player
     switch = workspace.add_microphone.call_args.args[0]
     assert (switch.permission is not None) == (platform == "darwin")
     assert audio_input.call_args.kwargs["defer"] == (platform == "darwin")
@@ -178,3 +183,28 @@ def test_live_cli_connects_microphone_to_the_selected_player(monkeypatch, no_pla
     notice = workspace.sensing.setText.call_args.args[0]
     assert notice.startswith("Start enables microphone analysis at ")
     assert "Enable camera to record and share audience frames." in notice
+
+
+
+def test_the_window_needs_no_film_unless_asked(monkeypatch):
+    """A plain live window has no film player and always captures the microphone;
+    --player or a video opens the film player; --player has no meaning headless."""
+    from encore_client import __main__ as desktop
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def maker(url, log_path=None, **options):
+        seen.update(options)
+        raise Stop
+    monkeypatch.setattr(desktop, "SessionMaker", maker)
+    for argv, mic_clock in (([], True), (["--server", "ws://127.0.0.1:1"], True), (["--player"], False),
+                            (["film.mp4"], False), (["--demo"], False)):
+        seen.clear()
+        with pytest.raises(Stop):
+            desktop.main(argv)
+        assert seen["mic_clock"] is mic_clock, argv
+    for argv in (["--player", "--no-player"], ["--player", "--headless"]):
+        with pytest.raises(SystemExit):
+            desktop.main(argv)

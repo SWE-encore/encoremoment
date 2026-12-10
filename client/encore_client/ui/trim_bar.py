@@ -12,11 +12,24 @@ from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QSlider, QStyle, QStyleOptionSlider, QVBoxLayout, QWidget
 
+from .formatting import format_ms
+
 BORDER = QColor("#f9a825")
 MARGIN = QColor(110, 110, 110, 170)
 GRAB_PX = 10       # a press this close to a border's grip drags it
 LANE_PX = 14
 BAND_PX = 8        # height of the grey margin band over the bar
+CLIP_HINT = ("Reaction clip: grey on the bar is its hidden editing margin. "
+             "Drag the yellow borders under the bar to keep more or less of it.")
+
+
+def clip_time(position: int, chosen: tuple[int, int] | None) -> str:
+    """Where a clip is, from its start border, and how long its chosen part is."""
+    if chosen is None:
+        return "--:-- / --:--"
+    start, end = chosen
+    since = position - start
+    return f"{'−' if since < 0 else ''}{format_ms(abs(since))} / {format_ms(end - start)}"
 
 
 class TrimSlider(QSlider):

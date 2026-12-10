@@ -253,7 +253,7 @@ python3 -m venv --system-site-packages .venv
 cd client && ../.venv/bin/python -m encore_client --demo
 ```
 
-`--demo` starts a built-in fake server that replays recorded events, so the timeline, Highlights and saved clips work without a camera or a model. Click **Open video**, then **Start session**.
+`--demo` starts a built-in fake server that replays recorded events, so the timeline, Highlights and saved clips work without a camera or a model. Click **Start session**: the window needs no film. `--player` (or a video file) opens the film player instead, where you open a video first and reactions are timed on it.
 
 **Share a highlight to Instagram or Twitch.** In **Saved clips**, select a clip and choose **Share…**. The app saves the edited camera clip as an MP4 and opens the platform in your browser to finish posting. [Instagram and Twitch sharing](client/README.md#share-a-saved-clip-to-instagram-or-twitch)
 
@@ -263,14 +263,14 @@ cd client && ../.venv/bin/python -m encore_client --demo
 
 ```bash
 # V2 · on-device: nothing leaves the computer
-PYTHONPATH=client .venv/bin/python -m encore_client --no-player --mic --profile v2 \
+PYTHONPATH=client .venv/bin/python -m encore_client --profile v2 \
   --models "$PWD/models-device" --face-python "$PWD/.venv-face/bin/python"
 
 # V1 · AWS GPU: deploy once and keep the SSM port forward running (deploy/aws-v1/README.md), then connect
-PYTHONPATH=client .venv/bin/python -m encore_client --profile v1 --no-player --mic --server ws://127.0.0.1:8765
+PYTHONPATH=client .venv/bin/python -m encore_client --profile v1 --server ws://127.0.0.1:8765
 
 # Both: a V1 · Server | V2 · On-device switch at the top of the window picks the version of the next session
-PYTHONPATH=client .venv/bin/python -m encore_client --profile v1 --no-player --mic --server ws://127.0.0.1:8765 \
+PYTHONPATH=client .venv/bin/python -m encore_client --profile v1 --server ws://127.0.0.1:8765 \
   --models "$PWD/models-device" --face-python "$PWD/.venv-face/bin/python"
 ```
 
@@ -284,7 +284,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python -m pytest -q
 cd client
-..\.venv\Scripts\python -m encore_client --demo --no-player
+..\.venv\Scripts\python -m encore_client --demo
 ```
 
 - Headless delivery check: `python -m encore_client --demo --headless` (from `client/`)

@@ -123,7 +123,17 @@ QWidget#workspace QComboBox QAbstractItemView {{ background: {RAISED}; color: {T
 QWidget#workspace QScrollBar:vertical {{ background: {PAGE}; width: 10px; }}
 QWidget#workspace QScrollBar::handle:vertical {{ background: #3a3a3a; border-radius: 5px; min-height: 30px; }}
 QWidget#workspace QScrollBar::add-line:vertical, QWidget#workspace QScrollBar::sub-line:vertical {{ height: 0; }}
+QWidget#workspace QSlider::groove:horizontal {{ background: {RAISED}; border: 1px solid #3a3a3a; height: 6px;
+    border-radius: 3px; }}
+QWidget#workspace QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 3px; }}
+QWidget#workspace QSlider::handle:horizontal {{ background: {TEXT}; width: 14px; margin: -5px 0; border-radius: 7px; }}
+QWidget#workspace QSlider::handle:horizontal:disabled {{ background: {FAINT}; }}
 """
+
+# The base style under the stylesheet. PySide6's wheels use Fusion on Linux and
+# Windows but the native style on macOS; one style keeps the unstyled parts (and
+# the widgets' sizes) the same everywhere.
+BASE_STYLE = "Fusion"
 
 
 def card(title: str | None = None, *widgets: QWidget, spacing: int = 8) -> QFrame:
