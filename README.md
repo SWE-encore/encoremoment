@@ -6,6 +6,11 @@ A laugh on the couch is usually over by the time someone reaches for a phone. En
 
 Two questions shaped the design. How can we tell a laugh in the room from one on the soundtrack? And how little audio and video can we send to a server and still catch the reaction? Both versions use a webcam and microphone to capture the room. One sends small samples to a server. The other runs locally. We’d like to bring the same experience to the LG CLOiD home robot.
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=3XtJvuL89WY"><img src="https://img.youtube.com/vi/3XtJvuL89WY/maxresdefault.jpg" width="640" alt="Encore Moment demo video on YouTube"></a><br>
+  <a href="https://www.youtube.com/watch?v=3XtJvuL89WY"><b>▶️ Watch the demo</b></a> · <a href="https://app.notion.com/p/Encore-Moment-Building-and-Testing-a-Reaction-Capture-System-43064cb43fc881f28470edeeae2278be"><b>📝 Read the blog: Building and Testing a Reaction Capture System</b></a>
+</p>
+
 <p align="center"><a href="#how-it-works">How it works</a> · <a href="#models">Models</a> · <a href="#results">Results</a> · <a href="#tradeoffs">V1 vs V2</a> · <a href="#quick-start">Quick start</a></p>
 
 <a id="what-it-does"></a>
